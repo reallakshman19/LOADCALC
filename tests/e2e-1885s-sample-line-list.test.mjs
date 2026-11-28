@@ -9,6 +9,7 @@ import { SAMPLE_ASSUMPTION_NOTICE, SAMPLE_EXPECTED } from './e2e/expected-1885s.
 import {
   checkFriction, checkGuides, checkInputs, checkLineStops, checkRestraintTable, checkResultsPane, checkVertical, near,
 } from './e2e/checks-1885s.mjs';
+import { supportLoadSummary } from '../src/workspace/engineering-loads/support-load-summary.js';
 
 const result = await runHeadless1885S({ lineListPath: SAMPLE_LINE_LIST });
 
@@ -63,6 +64,25 @@ test('1885S sample: Check Topology takes the support type Project Data gives 514
 test('1885S sample: opening Calculation Defaults after the Run keeps the Run current', () => {
   // The seal wrote the product defaults first, so the screen finds nothing to fill.
   assert.deepEqual(result.afterScreensOpen, { screenWroteDefaults: false, commonInputStale: false, paneUnchanged: true });
+});
+
+test('1885S sample: loads for one support (3D panel) match the Run and the hand checks', () => {
+  const site = result.supportSiteModel.sites.find((row) => row.tags.includes('PS-12244'));
+  const summary = supportLoadSummary({
+    distribution: result.distribution, horizontal: result.horizontal,
+    supportSiteModel: result.supportSiteModel, siteId: site.siteId,
+  });
+  assert.equal(summary.tag, 'PS-12244');
+  assert.equal(summary.current, true);
+  summary.cases.forEach((row, index) => near(row.verticalN, SAMPLE_EXPECTED.supportVerticalN['PS-12244'][index], 0.05, row.loadCaseId));
+  const stop = result.supportSiteModel.sites.find((row) => row.tags.includes('PS-12248'));
+  const stopSummary = supportLoadSummary({
+    distribution: result.distribution, horizontal: result.horizontal,
+    supportSiteModel: result.supportSiteModel, siteId: stop.siteId,
+  });
+  near(stopSummary.lineStop.designAxialN, SAMPLE_EXPECTED.lineStopDesignN['PS-12248'], 0.5, 'PS-12248 line stop');
+  assert.equal(stopSummary.lineStop.label, 'ACCURATE');
+  assert.equal(stopSummary.lineStop.thermal.label, 'SCREENING');
 });
 
 test('1885S sample: Results page names every SAMPLE ASSUMPTION input', () => {
