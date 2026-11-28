@@ -420,9 +420,10 @@ export class TopologyEditCleanShellRuntime {
 export function normalizeTopologyEditCleanShellState(value = {}) {
   const input = value && typeof value === 'object' && !Array.isArray(value) ? value : {};
   const width = Number(input.inspectorWidthPx);
+  // With no saved state, Support loads starts open: it is first in the panel.
   const openPanels = Array.isArray(input.openPanels)
     ? [...new Set(input.openPanels.map((row) => String(row ?? '').trim()).filter(Boolean))].sort()
-    : [];
+    : ['support-loads'];
   return Object.freeze({
     schema: 'TopologyEditCleanShellState.v1',
     inspectorOpen: input.inspectorOpen !== false,

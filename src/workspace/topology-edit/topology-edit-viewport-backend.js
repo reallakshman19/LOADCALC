@@ -94,8 +94,19 @@ export class TopologyEditViewportBackend {
     this.contextRestoredHandler = null;
     this.controlsChangeHandler = null;
     this.renderFrameHandler = () => this.renderFrame();
+    this.afterRenderListeners = new Set();
     this.initializeCameras();
     this.setupLights();
+  }
+
+  /**
+   * Presentation-only hook (DOM labels that follow the 3D view): called after
+   * each drawn frame with this backend. Returns an unsubscribe function.
+   */
+  addAfterRenderListener(listener) {
+    if (typeof listener !== 'function') throw new TypeError('After-render listener must be a function.');
+    this.afterRenderListeners.add(listener);
+    return () => this.afterRenderListeners.delete(listener);
   }
 
   initializeCameras() {
@@ -833,6 +844,13 @@ export class TopologyEditViewportBackend {
     if (!this.renderDirty || !this.isMounted || !this.renderer || this.contextLost) return;
     this.renderDirty = false;
     this.renderer.render(this.scene, this.activeCamera);
+    for (const listener of this.afterRenderListeners) {
+      try {
+        listener(this);
+      } catch (error) {
+        console.warn('3D after-render listener failed:', error);
+      }
+    }
   }
 
   renderOnce() {

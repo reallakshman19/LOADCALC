@@ -120,6 +120,7 @@ export function supportLoadLabels({ distribution = null, supportSiteModel = null
         siteId: row.supportSiteId,
         tag: supportDisplayTag(site.tags, row.supportSiteId),
         memberEntityIds: Object.freeze([...(site.memberEntityIds || [])]),
+        positionMm: site.positionMm ? Object.freeze({ ...site.positionMm }) : null,
         loadCaseId,
         verticalN: row.verticalForceN,
         text: formatKn(row.verticalForceN),

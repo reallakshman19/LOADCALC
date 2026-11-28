@@ -279,3 +279,20 @@
 [data-role="topology-edit-support-loads"] .support-loads__basis { margin: 0; color: #94a3b8; }
 [data-role="topology-edit-support-loads"] .support-loads__sample { margin: 0; padding: 4px 6px; border: 1px solid #b45309; background: #2a1a05; color: #fde68a; border-radius: 4px; }
 [data-role="topology-edit-support-loads"] button { justify-self: start; }
+
+/* Show loads on 3D: kN labels over the canvas (pointer-transparent). */
+.topology-edit-support-load-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 5; }
+.topology-edit-support-load-label {
+  position: absolute; left: 0; top: 0; white-space: nowrap;
+  font: 600 11px/16px system-ui, sans-serif; color: #e2e8f0;
+  background: rgba(2, 6, 23, 0.82); border: 1px solid #38bdf8; border-radius: 4px; padding: 0 4px;
+  font-variant-numeric: tabular-nums;
+}
+.topology-edit-support-load-label.is-selected { border-color: #fbbf24; color: #fde68a; background: rgba(42, 26, 5, 0.92); z-index: 1; }
+.topology-edit-support-load-label.is-stale { color: #94a3b8; border-color: #475569; }
+.topology-edit-support-load-labels__notice {
+  position: absolute; left: 8px; bottom: 8px; padding: 2px 8px; border-radius: 4px;
+  font: 12px/18px system-ui, sans-serif; color: #fbbf24; background: rgba(2, 6, 23, 0.85); border: 1px solid rgba(251, 191, 36, 0.4);
+}
+.support-load-labels-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 8px; font-size: 12px; }
+.support-load-labels-controls label { display: inline-flex; align-items: center; gap: 4px; }
