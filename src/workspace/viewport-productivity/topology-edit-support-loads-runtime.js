@@ -112,7 +112,7 @@ export function selectedSupportEntityId(topology, selection, payload = null) {
 }
 
 /** Panel HTML; pure so it can be tested without a browser. */
-export function supportLoadsMarkup({ entityId = null, summary = null, error = null, sampleAssumptions = 0 } = {}) {
+export function supportLoadsMarkup({ entityId = null, summary = null, error = null, sampleAssumptions = 0, openResultsButton = true } = {}) {
   if (!entityId) return '<p class="panel-empty" data-support-loads-empty="no-selection">Select a support to see its loads.</p>';
   if (error) return `<p class="panel-empty" data-support-loads-empty="error">Loads could not be read: ${esc(error)}</p>`;
   if (!summary || summary.state === 'NO_SITE') {
@@ -158,7 +158,7 @@ export function supportLoadsMarkup({ entityId = null, summary = null, error = nu
     <p class="support-loads__basis">Vertical: weight, empirical <em>ACCURATE</em></p>
     ${parts.length ? `<ul class="support-loads__parts">${parts.join('')}</ul>` : ''}
     ${sample}
-    <button type="button" data-support-loads-action="open-results">Open in Results</button>
+    ${openResultsButton ? '<button type="button" data-support-loads-action="open-results">Open in Results</button>' : ''}
   </section>`;
 }
 

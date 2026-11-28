@@ -877,3 +877,24 @@
   font-size: 12px;
   color: var(--workspace-muted);
 }
+
+/* Support loads panel (3D Edit right panel): loads of the selected support. */
+[data-role="topology-edit-support-loads"] { display: grid; gap: 6px; font-size: 12px; }
+[data-role="topology-edit-support-loads"] .support-loads__head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+[data-role="topology-edit-support-loads"] .support-loads__head strong { font-size: 14px; }
+[data-role="topology-edit-support-loads"] .support-loads__badge { font-size: 11px; padding: 1px 6px; border-radius: 9px; border: 1px solid #334155; color: #94a3b8; }
+[data-role="topology-edit-support-loads"] .support-loads__badge.is-current { color: #4ade80; border-color: rgba(34, 197, 94, 0.35); }
+[data-role="topology-edit-support-loads"] .support-loads__badge.is-stale { color: #fbbf24; border-color: rgba(251, 191, 36, 0.35); }
+[data-role="topology-edit-support-loads"] .support-loads__stale { margin: 0; color: #fbbf24; }
+[data-role="topology-edit-support-loads"] .support-loads__table { width: 100%; border-collapse: collapse; }
+[data-role="topology-edit-support-loads"] .support-loads__table th,
+[data-role="topology-edit-support-loads"] .support-loads__table td { padding: 3px 6px; border-bottom: 1px solid #1e293b; text-align: left; }
+[data-role="topology-edit-support-loads"] .support-loads__table td[data-force-n] { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+[data-role="topology-edit-support-loads"] .support-loads__table.is-stale td[data-force-n] { color: #94a3b8; font-weight: 400; }
+[data-role="topology-edit-support-loads"] .support-loads__parts { margin: 0; padding-left: 16px; display: grid; gap: 3px; }
+[data-role="topology-edit-support-loads"] em { font-style: normal; font-size: 10px; letter-spacing: 0.03em; color: #94a3b8; }
+[data-role="topology-edit-support-loads"] .support-loads__basis { margin: 0; color: #94a3b8; }
+[data-role="topology-edit-support-loads"] .support-loads__sample { margin: 0; padding: 4px 6px; border: 1px solid #b45309; background: #2a1a05; color: #fde68a; border-radius: 4px; }
+[data-role="topology-edit-support-loads"] button { justify-self: start; }
+
+.properties-support-loads { margin-bottom: 10px; }

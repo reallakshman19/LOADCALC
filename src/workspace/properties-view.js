@@ -4,6 +4,11 @@ import { renderAnalysisSession } from './analysis-session-view.js';
 import { flattenProperties } from './property-flattener.js';
 import { SupportLoadPresenter } from './sequential-sketcher/support-load-presenter.js';
 import { buildPropertyInspector } from './sequential-sketcher/property-inspector-view.js';
+import {
+  currentSampleAssumptionCount,
+  currentSupportLoadSummaryForEntity,
+} from './engineering-loads/current-support-loads.js';
+import { supportLoadsMarkup } from './viewport-productivity/topology-edit-support-loads-runtime.js';
 
 const sharedSupportPresenter = new SupportLoadPresenter();
 
@@ -36,7 +41,18 @@ export function renderPropertiesContent(
     properties: activeSelection.properties || {},
   };
 
-  fragment.append(buildPropertyInspector(documentRef, entityObj, sharedSupportPresenter, null));
+  // A support: its loads from the current Run first, in plain words (the same
+  // block as the 3D Edit panel). The inspector card below keeps the source
+  // data; its raw per-case load rows are left out so the panel does not show
+  // the same Run twice.
+  const supportSite = entityObj.properties?.supportSite;
+  let inspectorEntity = entityObj;
+  if (supportSite) {
+    fragment.append(renderCurrentSupportLoads(documentRef, entityObj.entityId));
+    const { engineeringSupportLoads: _omitted, ...properties } = entityObj.properties;
+    inspectorEntity = { ...entityObj, properties };
+  }
+  fragment.append(buildPropertyInspector(documentRef, inspectorEntity, sharedSupportPresenter, null));
 
   const supportLoads = entityObj.properties?.engineeringSupportLoads;
   if (supportLoads && supportLoads.loadCases?.some((lc) => lc.anchorDecomposition)) {
@@ -48,6 +64,34 @@ export function renderPropertiesContent(
   fragment.append(renderAnalysis(documentRef, analysisState));
   fragment.append(renderAnalysisLedger(documentRef, analysisLedger, ledgerStatus));
   return fragment;
+}
+
+function renderCurrentSupportLoads(documentRef, entityId, source = {}) {
+  const read = {
+    summaryForEntity: currentSupportLoadSummaryForEntity,
+    sampleAssumptionCount: currentSampleAssumptionCount,
+    ...source,
+  };
+  const section = documentRef.createElement('section');
+  section.className = 'properties-support-loads';
+  section.dataset.role = 'properties-support-loads';
+  const heading = documentRef.createElement('h3');
+  heading.textContent = 'Support loads';
+  let summary = null;
+  let error = null;
+  try {
+    summary = read.summaryForEntity(entityId);
+  } catch (caught) {
+    error = caught instanceof Error ? caught.message : String(caught);
+  }
+  let sampleAssumptions = 0;
+  if (summary?.state === 'CURRENT' || summary?.state === 'STALE') {
+    try { sampleAssumptions = read.sampleAssumptionCount(); } catch { sampleAssumptions = 0; }
+  }
+  const body = documentRef.createElement('div');
+  body.innerHTML = supportLoadsMarkup({ entityId, summary, error, sampleAssumptions, openResultsButton: false });
+  section.append(heading, body);
+  return section;
 }
 
 function renderSelectionHeader(documentRef, selection) {

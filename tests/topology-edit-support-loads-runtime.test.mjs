@@ -65,6 +65,11 @@ test('friction ACCURATE, line stop thermal and guide SCREENING', () => {
   assert.match(html, /Guide lateral: 0\.0 kN – 0\.0 kN, capacity not set <em>SCREENING<\/em>/u);
 });
 
+test('workspace right panel: same block, without the Open in Results button', () => {
+  assert.match(supportLoadsMarkup({ entityId: 'E1', summary: summary() }), /data-support-loads-action="open-results"/u);
+  assert.doesNotMatch(supportLoadsMarkup({ entityId: 'E1', summary: summary(), openResultsButton: false }), /open-results/u);
+});
+
 test('text from the model is escaped', () => {
   const html = supportLoadsMarkup({ entityId: 'E1', summary: { ...summary(), tag: '<b>x</b>' } });
   assert.doesNotMatch(html, /<b>x<\/b>/u);
