@@ -60,8 +60,11 @@ function workspaceMarkup() {
       <div class="panel-collapsible-content">
       <input data-role="properties-search" type="search" placeholder="Filter properties">
       <div data-role="properties-content"><p class="panel-empty">Select an entity in SVG, WebGL, tree, or the load table.</p></div>
-      <details><summary>Model health</summary><div data-role="shared-model-summary"></div><div data-role="topology-summary"></div><div data-role="support-restraint-summary"></div></details>
-      <details><summary>Existing analysis contracts</summary><div data-role="model-load-summary"></div><div data-role="support-load-screening-summary"></div><div data-role="vertical-beam-summary"></div><div data-role="model-calculation-summary"></div><div data-role="model-support-load-summary"></div></details>
+      <details class="properties-old-tools" data-role="properties-old-tools"><summary>Old analysis tools (not used by Run)</summary>
+        <p class="properties-old-tools__note">Earlier model checks and analysis contracts. Their counts and loads are not the Run result: use Results, or Support loads above.</p>
+        <details><summary>Model health</summary><div data-role="shared-model-summary"></div><div data-role="topology-summary"></div><div data-role="support-restraint-summary"></div></details>
+        <details><summary>Existing analysis contracts</summary><div data-role="model-load-summary"></div><div data-role="support-load-screening-summary"></div><div data-role="vertical-beam-summary"></div><div data-role="model-calculation-summary"></div><div data-role="model-support-load-summary"></div></details>
+      </details>
       <div data-role="settings-consumer-root" hidden></div>
       </div>
     </aside>
@@ -150,6 +153,9 @@ function empiricalStyles() {
     .empirical-load-calc .load-case-summary{color:#cbd5e1;margin:4px 0 8px}
     .empirical-load-calc .load-support-3d{font-size:10px;padding:0 4px;margin-left:4px}
     .empirical-load-calc .load-case-details{margin-top:8px}
+    .properties-old-tools{margin-top:12px;border-top:1px solid #334155;padding-top:6px;color:#94a3b8}
+    .properties-old-tools>details{margin-left:8px}
+    .properties-old-tools__note{font-size:11px;margin:4px 0}
     .load-contract-summary dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 12px}
     .load-blockers{color:#fbbf24}
     .viewport-table-dock{flex:0 0 auto;max-height:220px;overflow:auto}
