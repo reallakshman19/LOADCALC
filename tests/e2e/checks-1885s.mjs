@@ -164,22 +164,34 @@ export function checkResultsPane(result) {
   const html = result.paneHtml;
   const ope = html.split('<section class="load-case-evidence"').find((section) => section.includes('<h2>OPE '));
   assert.ok(ope, 'OPE section rendered');
-  assert.doesNotMatch(ope, /HISTORICAL/u, 'OPE results are current');
+  // Current values: no "history" marking, no out-of-date note, no raw codes.
+  assert.doesNotMatch(ope, /HISTORICAL|is-history|data-load-case-stale/u, 'OPE results are current');
+  assert.doesNotMatch(ope, /<span>CALCULATED/u, 'case status in plain words');
   const friction = result.horizontal;
-  assert.ok(ope.includes(`Total design friction ${friction.summary.totalDesignFrictionN.toFixed(3)} N over ${COMMON_EXPECTED.slidingSupports} sliding supports.`));
-  assert.ok(ope.includes('Friction, design μ·N (N, ACCURATE)'));
+  const shown = (newtons) => `data-force-n="${newtons.toFixed(3)}"`;
+  assert.match(ope, new RegExp(`Total design friction <span[^>]*${shown(friction.summary.totalDesignFrictionN)}[^>]*>${(friction.summary.totalDesignFrictionN / 1000).toFixed(1)}</span> kN over ${COMMON_EXPECTED.slidingSupports} sliding supports\\.`, 'u'));
+  assert.ok(ope.includes('Friction, design μ·N (kN, ACCURATE)'));
   assert.ok(ope.includes('Line stops: axial load, friction part (ACCURATE)'));
-  assert.ok(ope.includes('With thermal push, lower – upper (N, SCREENING)'));
+  assert.ok(ope.includes('With thermal push, lower – upper (kN, SCREENING)'));
   assert.ok(ope.includes('Guides: lateral load from thermal growth (SCREENING bounds)'));
   assert.equal((ope.match(/data-line-stop-site-id=/gu) || []).length, COMMON_EXPECTED.lineStops);
   assert.equal((ope.match(/data-guide-site-id=/gu) || []).length, COMMON_EXPECTED.guides);
   for (const row of friction.lineStops.rows) {
     assert.ok(ope.includes(`<td>${tagOf(row)}</td>`), `${tagOf(row)} shown`);
-    assert.ok(ope.includes(row.designAxialN.toFixed(3)), `${tagOf(row)} design axial shown`);
+    assert.ok(ope.includes(shown(row.designAxialN)), `${tagOf(row)} design axial shown`);
   }
   for (const row of friction.guides.rows) {
-    if (row.lowerN !== null) assert.ok(ope.includes(row.lowerN.toFixed(3)), `${tagOf(row)} guide lower shown`);
+    if (row.lowerN !== null) assert.ok(ope.includes(shown(row.lowerN)), `${tagOf(row)} guide lower shown`);
   }
+  // Supports are named by tag (site id only in the tooltip), each with exact N kept.
+  const opeCase = result.distribution.loadCases.find((loadCase) => loadCase.loadCaseId === 'OPE');
+  for (const row of opeCase.supportResults.filter((entry) => Number.isFinite(entry.verticalForceN))) {
+    assert.ok(ope.includes(shown(row.verticalForceN)), `${row.supportSiteId} vertical shown`);
+  }
+  assert.doesNotMatch(ope, />support-site:/u, 'support column shows tags, not site ids');
+  assert.match(ope, />PS-12244<\/button>/u);
+  // Raw JSON is folded away under one closed "Details for checking".
+  assert.match(ope, /<details class="load-case-details"><summary>Details for checking/u);
   // Friction is shown in the operating case only.
   const empty = html.split('<section class="load-case-evidence"').find((section) => section.includes('<h2>EMPTY '));
   assert.doesNotMatch(empty, /Total design friction/u);

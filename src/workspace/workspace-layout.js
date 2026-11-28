@@ -144,6 +144,12 @@ function empiricalStyles() {
     .empirical-load-calc table{width:100%;border-collapse:collapse}
     .empirical-load-calc th,.empirical-load-calc td{border:1px solid #334155;padding:5px;text-align:left}
     .empirical-load-calc pre{white-space:pre-wrap}
+    .empirical-load-calc td.num{text-align:right;font-variant-numeric:tabular-nums}
+    .empirical-load-calc .is-history{color:#94a3b8;font-style:italic}
+    .empirical-load-calc .load-case-stale{color:#fbbf24;margin:4px 0}
+    .empirical-load-calc .load-case-summary{color:#cbd5e1;margin:4px 0 8px}
+    .empirical-load-calc .load-support-3d{font-size:10px;padding:0 4px;margin-left:4px}
+    .empirical-load-calc .load-case-details{margin-top:8px}
     .load-contract-summary dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 12px}
     .load-blockers{color:#fbbf24}
     .viewport-table-dock{flex:0 0 auto;max-height:220px;overflow:auto}

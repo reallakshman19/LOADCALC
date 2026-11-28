@@ -6,6 +6,7 @@ import {
   TOPOLOGY_EDIT_DEFAULT_AUTOFIX_GAP_MM,
   TOPOLOGY_EDIT_MAXIMUM_AUTOFIX_GAP_MM,
 } from './topology-edit/topology-edit-gap-autofix-policy.js';
+import { plainStatus, supportDisplayTag } from './engineering-loads/support-load-summary.js';
 
 export function renderLoadCalcConsumer(documentRef, state) {
   const section = documentRef.createElement('section');
@@ -648,8 +649,8 @@ function authorizationDetails(state) {
 }
 
 function caseMarkup(distribution, supportSiteModel, frictionLoads = null) {
-  if (!distribution?.loadCases?.length) return '<p class="panel-empty">A current authorized empirical package is required before calculation.</p>';
-  const primaryBySite = new Map((supportSiteModel?.sites || []).map((site) => [site.siteId, site.primaryEntityId]));
+  if (!distribution?.loadCases?.length) return '<p class="panel-empty">Not run yet: press Run to calculate the support loads.</p>';
+  const siteById = new Map((supportSiteModel?.sites || []).map((site) => [site.siteId, site]));
   const current = distribution.freshness?.status === 'CURRENT';
   return distribution.loadCases.map((loadCase) => {
     const acceptedCurrent = current && isPublishableCaseStatus(loadCase.status);
@@ -657,32 +658,58 @@ function caseMarkup(distribution, supportSiteModel, frictionLoads = null) {
     const friction = frictionLoads?.loadCaseId === loadCase.loadCaseId && frictionLoads.status === 'CALCULATED'
       ? new Map(frictionLoads.rows.map((row) => [row.siteId, row]))
       : null;
-    const frictionHead = friction ? '<th>Type</th><th>Friction, design μ·N (N, ACCURATE)</th><th>Friction acts</th>' : '';
+    const frictionHead = friction ? '<th>Type</th><th>Friction, design μ·N (kN, ACCURATE)</th><th>Friction acts</th>' : '';
     const frictionCells = (siteId) => {
       if (!friction) return '';
       const row = friction.get(siteId);
       if (!row) return '<td>—</td><td>—</td><td>—</td>';
       const acts = row.directions.length ? row.directions.map((d) => (d === 'AXIAL' ? 'along pipe' : 'across pipe')).join(' or ') : 'none (held)';
-      return `<td>${escapeHtml(row.code)}</td><td>${row.designFrictionN === null ? '—' : force(row.designFrictionN, acceptedCurrent)}</td><td>${row.designFrictionN === null ? '—' : escapeHtml(row.designFrictionN > 0 ? `${acts} (μ ${row.mu})` : acts)}</td>`;
+      return `<td>${escapeHtml(row.code)}</td><td class="num">${row.designFrictionN === null ? '—' : force(row.designFrictionN, acceptedCurrent)}</td><td>${row.designFrictionN === null ? '—' : escapeHtml(row.designFrictionN > 0 ? `${acts} (μ ${row.mu})` : acts)}</td>`;
     };
     const frictionNote = friction
-      ? `<p class="friction-basis" data-friction-movement="${escapeHtml(frictionLoads.movement?.state || '')}">Friction: ${escapeHtml(frictionLoads.basis)} ${escapeHtml(frictionLoads.movement?.reason || '')} Total design friction ${force(frictionLoads.summary.totalDesignFrictionN, acceptedCurrent)} N over ${integer(frictionLoads.summary.slidingSiteCount)} sliding supports.</p>`
+      ? `<p class="friction-basis" data-friction-movement="${escapeHtml(frictionLoads.movement?.state || '')}">Friction: ${escapeHtml(frictionLoads.basis)} ${escapeHtml(frictionLoads.movement?.reason || '')} Total design friction ${force(frictionLoads.summary.totalDesignFrictionN, acceptedCurrent)} kN over ${integer(frictionLoads.summary.slidingSiteCount)} sliding supports.</p>`
       : '';
+    const rowMarkup = (row) => {
+      const site = siteById.get(row.supportSiteId);
+      const tag = supportDisplayTag(site?.tags, row.supportSiteId);
+      const entityId = site?.primaryEntityId || '';
+      const accepted = acceptedCurrent && isPublishableCaseStatus(row.status);
+      return `<tr data-load-support-site-id="${escapeHtml(row.supportSiteId)}"><td><button type="button" data-load-support-entity-id="${escapeHtml(entityId)}" title="${escapeHtml(row.supportSiteId)}">${escapeHtml(tag)}</button>${entityId ? ` <button type="button" class="load-support-3d" data-non-fea-investigation-entity-id="${escapeHtml(entityId)}" title="Show ${escapeHtml(tag)} in 3D">3D</button>` : ''}</td><td>${escapeHtml(plainStatus(row.status))}</td><td class="num">${force(row.verticalForceN, accepted)}</td>${frictionCells(row.supportSiteId)}<td class="num">${moment(row.cantileverMomentDemandNmm, accepted)}</td><td class="num">${integer(row.contributorIds?.length)}</td></tr>`;
+    };
     return `<section class="load-case-evidence" data-load-case-status="${escapeHtml(loadCase.status)}">
-    <h2>${escapeHtml(loadCase.loadCaseId)} <span>${escapeHtml(loadCase.status)}${current ? '' : ' / STALE'}</span></h2>
-    ${completenessMarkup(loadCase.completenessAudit, loadCase.status, current)}
+    <h2>${escapeHtml(loadCase.loadCaseId)} <span>${escapeHtml(plainStatus(loadCase.status))}</span></h2>
+    ${current ? '' : '<p class="load-case-stale" data-load-case-stale>Out of date: inputs changed after this Run, so these values are history. Run again for current loads.</p>'}
+    ${completenessLine(loadCase.completenessAudit, loadCase.exceptionLedger)}
     ${blockerMarkup(loadCase.blockers)}
     ${frictionNote}
-    <table><thead><tr><th>Support site</th><th>Status</th><th>Vertical force (N, source Z-up)</th>${frictionHead}<th>Transfer moment demand (N·mm)</th><th>Contributors</th></tr></thead>
-    <tbody>${loadCase.supportResults.map((row) => `<tr><td><button type="button" data-load-support-entity-id="${escapeHtml(primaryBySite.get(row.supportSiteId) || '')}">${escapeHtml(row.supportSiteId)}</button></td><td>${escapeHtml(row.status)}${current ? '' : ' / STALE'}</td><td>${force(row.verticalForceN, acceptedCurrent && isPublishableCaseStatus(row.status))}</td>${frictionCells(row.supportSiteId)}<td>${moment(row.cantileverMomentDemandNmm, acceptedCurrent && isPublishableCaseStatus(row.status))}</td><td>${integer(row.contributorIds?.length)}</td></tr>`).join('')}</tbody></table>
+    <table class="support-load-table${current ? '' : ' is-stale'}"><thead><tr><th>Support</th><th>Status</th><th>Vertical (kN, ACCURATE)</th>${frictionHead}<th>Transfer moment (kN·m)</th><th>Contributors</th></tr></thead>
+    <tbody>${loadCase.supportResults.map(rowMarkup).join('')}</tbody></table>
     ${friction ? lineStopMarkup(frictionLoads.lineStops, acceptedCurrent, frictionLoads.lineStopThermal) : ''}
     ${friction ? guideMarkup(frictionLoads.guides, acceptedCurrent, frictionLoads.temperatureSource) : ''}
-    <details ${loadCase.status === 'CALCULATED_WITH_EXCEPTIONS' ? 'open' : ''}><summary>Exceptions (${integer(loadCase.exceptionLedger?.length)})</summary><pre>${escapeHtml(JSON.stringify(loadCase.exceptionLedger || [], null, 2))}</pre></details>
-    <details><summary>Contribution ledger (${integer(loadCase.contributionLedger?.length)})</summary><pre>${escapeHtml(JSON.stringify(loadCase.contributionLedger || [], null, 2))}</pre></details>
-    <details><summary>Excluded inputs (${integer(loadCase.excludedInputs?.length)})</summary><pre>${escapeHtml(JSON.stringify(loadCase.excludedInputs || [], null, 2))}</pre></details>
-    <details><summary>Equilibrium / route closure</summary><pre>${escapeHtml(JSON.stringify(loadCase.equilibrium || null, null, 2))}</pre></details>
+    <details class="load-case-details"><summary>Details for checking (${integer(loadCase.exceptionLedger?.length)} notes, ${integer(loadCase.contributionLedger?.length)} load items, ${integer(loadCase.excludedInputs?.length)} excluded)</summary>
+      ${completenessMarkup(loadCase.completenessAudit, loadCase.status, current)}
+      <details><summary>Notes (exceptions) (${integer(loadCase.exceptionLedger?.length)})</summary><pre>${escapeHtml(JSON.stringify(loadCase.exceptionLedger || [], null, 2))}</pre></details>
+      <details><summary>Contribution ledger (${integer(loadCase.contributionLedger?.length)})</summary><pre>${escapeHtml(JSON.stringify(loadCase.contributionLedger || [], null, 2))}</pre></details>
+      <details><summary>Excluded inputs (${integer(loadCase.excludedInputs?.length)})</summary><pre>${escapeHtml(JSON.stringify(loadCase.excludedInputs || [], null, 2))}</pre></details>
+      <details><summary>Equilibrium / route closure</summary><pre>${escapeHtml(JSON.stringify(loadCase.equilibrium || null, null, 2))}</pre></details>
+    </details>
   </section>`;
   }).join('');
+}
+
+const EXCEPTION_WORDS = Object.freeze({
+  OVERHANG_CANTILEVER_TRANSFER: 'overhang load moved to the nearest support',
+  BRANCH_LOAD_TRANSFERRED_TO_HOST: 'branch load passed to the host pipe',
+  SUPPORT_LIFTOFF_RELEASED: 'support lifts off (released)',
+});
+
+// One plain line: total load, how much reached the supports, and the notes.
+function completenessLine(audit, exceptions = []) {
+  if (!audit) return '';
+  const counts = new Map();
+  (exceptions || []).forEach((row) => counts.set(row.code, (counts.get(row.code) || 0) + 1));
+  const notes = [...counts].map(([code, count]) => `${count} ${EXCEPTION_WORDS[code] || plainStatus(code).toLowerCase()}`).join(', ');
+  return `<p class="load-case-summary">Total ${kn(audit.evaluatedForceN)} kN, on supports ${kn(audit.allocatedForceN)} kN, not placed ${kn(audit.unallocatedForceN)} kN (coverage ${percentage(audit.coverageRatio)}).${notes ? ` Notes: ${escapeHtml(notes)}.` : ''}</p>`;
 }
 
 // Line stop axial loads, friction part (guide / line stop plan, step 4).
@@ -694,7 +721,7 @@ function lineStopMarkup(lineStops, accepted, thermal = null) {
   const thermalCell = (siteId) => {
     const row = thermalBySite.get(siteId);
     if (!row) return '<td>—</td>';
-    if (row.lowerN === null) return `<td>${escapeHtml(row.status)}</td>`;
+    if (row.lowerN === null) return `<td>${escapeHtml(plainStatus(row.status))}</td>`;
     const sideText = row.sides.map((side) => {
       const name = side.towards === 'START' ? 'start' : 'end';
       if (side.status === 'LINE_END_UNKNOWN') return `${name}: line end, end condition unknown`;
@@ -702,10 +729,10 @@ function lineStopMarkup(lineStops, accepted, thermal = null) {
       if (side.status !== 'CALCULATED') return `${name}: ${side.status}`;
       if (!(side.deflectionMm > 0)) return `${name}: no growth`;
       if (side.basisKind === 'GUIDE_ON_NEXT_RUN') {
-        return `${name}: grows ${side.deflectionMm.toFixed(2)} mm sideways into the next run (guide ${Math.round(side.bendLengthMm)} mm past elbow), push ${Math.round(side.pushLowerN)}–${Math.round(side.pushUpperN)} N`;
+        return `${name}: grows ${side.deflectionMm.toFixed(2)} mm sideways into the next run (guide ${Math.round(side.bendLengthMm)} mm past elbow), push ${kn(side.pushLowerN)}–${kn(side.pushUpperN)} kN`;
       }
       const open = side.upperStatus === 'NEEDS_FOLLOWING_LEGS' ? 'upper needs the legs beyond' : 'run goes to the line end';
-      return `${name}: grows ${side.deflectionMm.toFixed(2)} mm sideways into the next run (no guide past elbow), push ≥ ${Math.round(side.pushLowerN)} N, ${open}`;
+      return `${name}: grows ${side.deflectionMm.toFixed(2)} mm sideways into the next run (no guide past elbow), push ≥ ${kn(side.pushLowerN)} kN, ${open}`;
     }).join('<br>');
     const findingText = (f) => {
       if (f.code !== 'SHORT_LEG_TO_LINE_END') return `Growth blocked between stops: E·A·α·ΔT ≈ ${Math.round(f.fullyRestrainedForceN / 1000)} kN`;
@@ -719,18 +746,18 @@ function lineStopMarkup(lineStops, accepted, thermal = null) {
   };
   const sideCell = (side) => {
     if (!side) return '<td>—</td>';
-    const value = side.frictionN === null ? escapeHtml(side.status) : force(side.frictionN, accepted);
+    const value = side.frictionN === null ? escapeHtml(plainStatus(side.status)) : force(side.frictionN, accepted);
     const ends = side.boundary.kind === 'NEXT_STOP' ? 'to next stop' : 'to leg end';
     return `<td>${value} <small>(${integer(side.supports.length)} supports, ${ends})</small></td>`;
   };
   const body = lineStops.rows.map((row) => {
     const [start, end] = row.sides;
     const finding = row.findings?.length ? ` <small>${escapeHtml(row.findings.map((f) => f.code).join(', '))}</small>` : '';
-    return `<tr data-line-stop-site-id="${escapeHtml(row.siteId)}"><td>${escapeHtml(tagOf(row))}</td><td>${escapeHtml(row.code)}</td><td>${Number.isFinite(row.leg?.lengthMm) ? `${Math.round(row.leg.lengthMm)} mm` : '—'}${row.leg?.offsets?.length ? ` <small>(through ${integer(row.leg.offsets.length)} offset${row.leg.offsets.length > 1 ? 's' : ''}, ${escapeHtml(row.leg.offsets.map((o) => `${o.angleDeg}°`).join(', '))})</small>` : ''}</td>${sideCell(start)}${sideCell(end)}<td>${row.designAxialN === null ? escapeHtml(row.status) : force(row.designAxialN, accepted)}${finding}</td><td>${row.netAxialN === null ? '—' : force(row.netAxialN, accepted)}</td>${thermalCell(row.siteId)}</tr>`;
+    return `<tr data-line-stop-site-id="${escapeHtml(row.siteId)}"><td>${escapeHtml(tagOf(row))}</td><td>${escapeHtml(row.code)}</td><td>${Number.isFinite(row.leg?.lengthMm) ? `${Math.round(row.leg.lengthMm)} mm` : '—'}${row.leg?.offsets?.length ? ` <small>(through ${integer(row.leg.offsets.length)} offset${row.leg.offsets.length > 1 ? 's' : ''}, ${escapeHtml(row.leg.offsets.map((o) => `${o.angleDeg}°`).join(', '))})</small>` : ''}</td>${sideCell(start)}${sideCell(end)}<td>${row.designAxialN === null ? escapeHtml(plainStatus(row.status)) : force(row.designAxialN, accepted)}${finding}</td><td>${row.netAxialN === null ? '—' : force(row.netAxialN, accepted)}</td>${thermalCell(row.siteId)}</tr>`;
   }).join('');
   return `<h3>Line stops: axial load, friction part (ACCURATE)</h3>
     <p class="line-stop-basis">${escapeHtml(lineStops.basis)}</p>
-    <table class="line-stop-loads"><thead><tr><th>Line stop</th><th>Type</th><th>Leg length</th><th>Friction, start side (N)</th><th>Friction, end side (N)</th><th>Design axial (N)</th><th>Net if both sides slide (N)</th><th>With thermal push, lower – upper (N, SCREENING)</th></tr></thead>
+    <table class="line-stop-loads"><thead><tr><th>Line stop</th><th>Type</th><th>Leg length</th><th>Friction, start side (kN)</th><th>Friction, end side (kN)</th><th>Design axial (kN)</th><th>Net if both sides slide (kN)</th><th>With thermal push, lower – upper (kN, SCREENING)</th></tr></thead>
     <tbody>${body}</tbody></table>
     ${thermal ? `<p class="line-stop-thermal-basis">${escapeHtml(thermal.basis)}</p>` : ''}`;
 }
@@ -764,10 +791,10 @@ function guideMarkup(guides, accepted, temperatureSource = null) {
   };
   const flagText = (row) => {
     if (!row.flag) return 'capacity not set';
-    if (row.flag.code === 'WITHIN_CAPACITY') return `within ${row.flag.capacityN} N`;
-    return `TOO CLOSE TO ELBOW (capacity ${row.flag.capacityN} N; move to ≥ ${row.flag.minimumDistanceMm} mm from the elbow corner)`;
+    if (row.flag.code === 'WITHIN_CAPACITY') return `within ${kn(row.flag.capacityN)} kN`;
+    return `TOO CLOSE TO ELBOW (capacity ${kn(row.flag.capacityN)} kN; move to ≥ ${row.flag.minimumDistanceMm} mm from the elbow corner)`;
   };
-  const body = guides.rows.map((row) => `<tr data-guide-site-id="${escapeHtml(row.siteId)}"><td>${escapeHtml(tagOf(row))}</td><td>${escapeHtml(row.code)}</td><td>${row.lowerN === null ? escapeHtml(row.status) : force(row.lowerN, accepted)}</td><td>${row.upperN === null ? '—' : force(row.upperN, accepted)}</td><td><small>${row.ends.map((end) => `${end.end === 'START' ? 'start' : 'end'} side: ${escapeHtml(endText(end))}`).join('<br>')}</small></td><td>${escapeHtml(flagText(row))}</td></tr>`).join('');
+  const body = guides.rows.map((row) => `<tr data-guide-site-id="${escapeHtml(row.siteId)}"><td>${escapeHtml(tagOf(row))}</td><td>${escapeHtml(row.code)}</td><td>${row.lowerN === null ? escapeHtml(plainStatus(row.status)) : force(row.lowerN, accepted)}</td><td>${row.upperN === null ? '—' : force(row.upperN, accepted)}</td><td><small>${row.ends.map((end) => `${end.end === 'START' ? 'start' : 'end'} side: ${escapeHtml(endText(end))}`).join('<br>')}</small></td><td>${escapeHtml(flagText(row))}</td></tr>`).join('');
   const t = guides.thermal || {};
   const note = t.noMovement
     ? `Every operating temperature equals installation (${t.installationTemperatureC} °C): no thermal growth, so these are 0 until real line temperatures are entered.`
@@ -775,7 +802,7 @@ function guideMarkup(guides, accepted, temperatureSource = null) {
   return `<h3>Guides: lateral load from thermal growth (SCREENING bounds)</h3>
     <p class="guide-basis">${escapeHtml(guides.basis)} ${escapeHtml(note)}</p>
     ${temperatureNote}
-    <table class="guide-lateral-loads"><thead><tr><th>Guide</th><th>Type</th><th>Lower bound (N)</th><th>Upper bound (N)</th><th>Basis</th><th>Too close to elbow?</th></tr></thead>
+    <table class="guide-lateral-loads"><thead><tr><th>Guide</th><th>Type</th><th>Lower bound (kN)</th><th>Upper bound (kN)</th><th>Basis</th><th>Too close to elbow?</th></tr></thead>
     <tbody>${body}</tbody></table>`;
 }
 
@@ -787,7 +814,7 @@ function completenessMarkup(audit, status, current) {
       ? 'complete'
       : 'failed';
   return `<section class="load-case-completeness" data-completeness-state="${state}">
-    <strong>${current ? 'Current result' : 'Historical result'} · ${escapeHtml(status)}</strong>
+    <strong>${current ? 'Current result' : 'Out of date (history)'} · ${escapeHtml(plainStatus(status))}</strong>
     <dl>
       <dt>Evaluated force</dt><dd>${engineeringNumber(audit.evaluatedForceN, 'N')}</dd>
       <dt>Allocated force</dt><dd>${engineeringNumber(audit.allocatedForceN, 'N')}</dd>
@@ -837,14 +864,21 @@ function isPublishableCaseStatus(value) {
   return value === 'CALCULATED' || value === 'CALCULATED_WITH_EXCEPTIONS';
 }
 
+// Forces are shown in kN (1 decimal); the exact newtons stay in data-force-n
+// and the tooltip. Values from an out-of-date Run are marked "history".
 function force(value, acceptedCurrent) {
-  if (!acceptedCurrent) return Number.isFinite(value) ? `${value.toFixed(3)} (HISTORICAL)` : 'FAILED';
-  return Number.isFinite(value) ? value.toFixed(3) : '—';
+  if (!Number.isFinite(value)) return acceptedCurrent ? '—' : 'not calculated';
+  const exact = `${value.toFixed(3)} N`;
+  return `<span class="force${acceptedCurrent ? '' : ' is-history'}" data-force-n="${value.toFixed(3)}" title="${exact}${acceptedCurrent ? '' : ' (history: out of date)'}">${kn(value)}</span>`;
 }
 
 function moment(value, acceptedCurrent) {
-  if (!acceptedCurrent) return Number.isFinite(value) ? `${value.toFixed(3)} (HISTORICAL)` : '—';
-  return Number.isFinite(value) ? value.toFixed(3) : '—';
+  if (!Number.isFinite(value)) return '—';
+  return `<span class="moment${acceptedCurrent ? '' : ' is-history'}" data-moment-nmm="${value.toFixed(3)}" title="${value.toFixed(3)} N·mm">${(value / 1e6).toFixed(2)}</span>`;
+}
+
+function kn(newtons) {
+  return Number.isFinite(newtons) ? (newtons / 1000).toFixed(1) : '—';
 }
 
 function engineeringNumber(value, unit) {
