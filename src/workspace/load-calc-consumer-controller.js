@@ -36,7 +36,7 @@ import {
 } from './topology-edit/topology-edit-gap-autofix-policy.js';
 import { SUPPORT_RESTRAINT_EVENTS } from './support-restraint-events.js';
 import { buildSupportRestraintTable } from './support-sites/support-restraint-table.js';
-import { buildHorizontalLoadResults } from './support-sites/horizontal-load-results.js';
+import { currentHorizontalLoads } from './engineering-loads/current-support-loads.js';
 import { nonFeaEnrichmentStore } from './enrichment/non-fea-enrichment-store.js';
 import { sampleAssumptionItems, sampleAssumptionNoticeMarkup } from './sample-project/sample-assumption-notice.js';
 import { projectDataEntry, projectDataValue } from './project-data/project-data-contract.js';
@@ -890,14 +890,8 @@ export class LoadCalcConsumerController {
 // stores. An extra view on the vertical Run: a failure here hides those
 // columns and never blocks the Results page. Exported for the end-to-end suite.
 export function currentFrictionLoads(distribution) {
-  return buildHorizontalLoadResults({
-    distribution,
-    profile: projectDataStore.getProfile(),
-    supportSiteModel: engineeringModelStore.getSupportSiteModel(),
-    routePartitionModel: engineeringModelStore.getRoutePartitionModel(),
-    lineRows: masterDataController.getMasterData()?.lineList?.normalizedRows || [],
-    commonInputSnapshot: nonFeaCommonInputStore.getSnapshot(),
-  });
+  // Same inputs and cache as the 3D Edit Support loads panel.
+  return currentHorizontalLoads(distribution);
 }
 
 /**

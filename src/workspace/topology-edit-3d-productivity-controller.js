@@ -7,6 +7,9 @@ import {
 import {
   TopologyEditSupportPositionRuntime,
 } from './viewport-productivity/topology-edit-support-position-runtime.js';
+import {
+  TopologyEditSupportLoadsRuntime,
+} from './viewport-productivity/topology-edit-support-loads-runtime.js';
 import './topology-edit-productivity.css';
 
 /** Adds presentation-only productivity behavior without acquiring topology authority. */
@@ -15,6 +18,7 @@ export class TopologyEdit3DViewController extends AuthoringController {
     super(eventBus, lifecycleOptions);
     this.cleanShellRuntime = new TopologyEditProductivityCleanShellRuntime(this);
     this.supportPositionRuntime = new TopologyEditSupportPositionRuntime(this);
+    this.supportLoadsRuntime = new TopologyEditSupportLoadsRuntime(this);
     this.supportHostDragRuntime = null;
     this.supportHostDragPromise = null;
     this.supportHostDragGeneration = 0;
@@ -45,6 +49,9 @@ export class TopologyEdit3DViewController extends AuthoringController {
       supportDragPromise,
     ]);
     this.supportPositionRuntime.selectionChanged({
+      selection: this.editorStore?.getState?.().selection,
+    });
+    this.supportLoadsRuntime.selectionChanged({
       selection: this.editorStore?.getState?.().selection,
     });
     this.supportHostDragRuntime?.selectionChanged();
@@ -181,6 +188,7 @@ export class TopologyEdit3DViewController extends AuthoringController {
     const sidecar = this.hostElement?.querySelector('[data-role="topology-edit-sidecar"]');
     if (!sidecar) throw new Error('TopologyEditProductivityController: sidecar is unavailable.');
     sidecar.tabIndex = -1;
+    this.supportLoadsRuntime.mount(this.hostElement);
     this.supportPositionRuntime.mount(this.hostElement);
     this.cleanShellRuntime.mount(this.hostElement);
   }
@@ -218,6 +226,7 @@ export class TopologyEdit3DViewController extends AuthoringController {
     this.supportHostDragRuntime = null;
     this.supportHostDragPromise = null;
     this.supportPositionRuntime.destroy();
+    this.supportLoadsRuntime.destroy();
     this.tableAdapter?.destroy();
     this.tableAdapter = null;
     this.tableAdapterPromise = null;
@@ -267,6 +276,7 @@ export class TopologyEdit3DViewController extends AuthoringController {
     super.handleUnifiedSelectionChanged(payload);
     this.tableAdapter?.selectionChanged(payload);
     this.supportPositionRuntime.selectionChanged(payload);
+    this.supportLoadsRuntime.selectionChanged(payload);
     this.supportHostDragRuntime?.selectionChanged(payload);
     this.cleanShellRuntime.selectionChanged(payload);
   }
