@@ -10,6 +10,7 @@ export class SharedModelController {
     this.workspaceState = workspaceState;
     this.documentRef = documentRef;
     this.unsubscribeCallbacks = [];
+    this.publishedModel = undefined;
   }
 
   init() {
@@ -23,6 +24,12 @@ export class SharedModelController {
 
   publishModel(snapshot) {
     const model = snapshot?.status === 'ready' ? snapshot.dataset?.sharedModel || null : null;
+    // The shared model is frozen and rebuilt on every dataset change, so the
+    // same object means nothing changed. A selection publishes a snapshot too;
+    // re-sending the same model rebuilt topology, supports and model loads and
+    // marked a current Run "stale" just by clicking a support.
+    if (model === this.publishedModel) return;
+    this.publishedModel = model;
     this.eventBus.publish(SHARED_MODEL_EVENTS.CHANGED, { model });
   }
 
@@ -49,5 +56,6 @@ export class SharedModelController {
   destroy() {
     this.unsubscribeCallbacks.forEach((unsubscribe) => unsubscribe());
     this.unsubscribeCallbacks = [];
+    this.publishedModel = undefined;
   }
 }
