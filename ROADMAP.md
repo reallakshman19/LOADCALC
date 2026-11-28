@@ -458,8 +458,17 @@ Run completes for EMPTY / OPE / HYD (87.6 / 100.4 / 104.0 kN). Force and moment 
 **Done when:** a new user can get support loads for the benchmark within 3 clicks of opening the app, and CI guards that path.
 
 ### Phase 2 — Load Calc clarity (1 week) · fixes L4, L6, L7
+**Progress 2026-11-29:**
+- Results shows tags, plain status words and kN, with raw JSON under "Details for checking".
+- The header shows one status line.
+- The Run record (seal, authority, hashes) is folded.
+- The old right-panel tools are folded and marked "not used by Run".
+- Selecting a support no longer makes the Run stale. That was the cause of "Routine run ready" next to "Results stale".
+- Loads now show in 3D Edit: a Support loads panel, plus "Show loads on 3D" kN labels, which is part of Phase 3.
+- Still open below: the step-state single source, error guidance, and Line List derivation.
+
 - Make one source compute the step states (counts, NEXT/blocked/done), so the cards, panels and headings agree. Add a test for it.
-- Plain-language pass: hide internal codes, hashes and receipts behind "Technical details".
+- ~~Plain-language pass: hide internal codes, hashes and receipts behind "Technical details".~~ Done for Results and the header, 2026-11-29 (other steps still show some codes).
 - Replace error dumps with guidance. Example: "43 pipes have no Line List entry → Import Line List / derive from source".
 - **Derive the Line List from the source:** `Sjson.json` already carries line IDs and spec codes. Offer this as a reviewed proposal, consistent with the app's "proposals, never silent writes" rule.
 - Check the 0.00 mm CENTERLINE_CLASH findings at elbow joints, and fix the checker if they are false positives.
