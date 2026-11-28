@@ -90,7 +90,60 @@ export function renderLoadCalcConsumer(documentRef, state) {
     }
   }
   convergeFiveStepWorkflow(section, state);
+  applyStatusLine(section, loadCalcStatusLine(state));
   return section;
+}
+
+const STALE_REASON_WORDS = Object.freeze({
+  PROJECT_DATA_CHANGED: 'Calculation Defaults changed',
+  MASTER_DATA_CHANGED: 'Master Data changed',
+  DATASET_EDITED: 'the model was edited',
+  DATASET_REPLACED: 'another model was loaded',
+  DATASET_REBUILT: 'the model was rebuilt',
+  TOPOLOGY_AUTHORITY_CHANGED: 'the topology changed',
+  SUPPORT_RESTRAINT_AUTHORITY_CHANGED: 'support restraints changed',
+  MODEL_LOAD_AUTHORITY_CHANGED: 'model loads changed',
+});
+
+/**
+ * One plain status for the Load Calc header, in place of the seal /
+ * authority / results pills (which said "Routine run ready" next to
+ * "Results stale"). Checked in this order: current, blocked, out of date,
+ * not run.
+ * @returns {{ status: 'ok'|'warn'|'fail', code: string, text: string }}
+ */
+export function loadCalcStatusLine(state) {
+  const distribution = state?.distribution || null;
+  const freshness = distribution?.freshness?.status || 'NOT_CALCULATED';
+  if (freshness === 'CURRENT' && distribution?.loadCases?.length) {
+    return Object.freeze({ status: 'ok', code: 'CURRENT', text: 'Results current ✓' });
+  }
+  const gate = runInputGate(state);
+  if (gate.blocked) {
+    return Object.freeze({ status: 'fail', code: 'BLOCKED', text: `Run blocked: ${gate.issueCount} issue${gate.issueCount === 1 ? '' : 's'} — open Input Check` });
+  }
+  if (distribution?.loadCases?.length) {
+    const why = STALE_REASON_WORDS[distribution.freshness?.reason] || 'inputs changed';
+    return Object.freeze({ status: 'warn', code: 'STALE', text: `Results out of date — ${why}. Run again.` });
+  }
+  return Object.freeze({ status: 'warn', code: 'NOT_RUN', text: 'Not run yet — press Run' });
+}
+
+// Shows the one status line; the detailed pills stay (hidden) and are listed
+// in its tooltip for checking.
+function applyStatusLine(section, line) {
+  const facts = section?.querySelector?.('.empirical-load-calc__facts');
+  if (!facts?.ownerDocument) return;
+  const pills = [...(facts.querySelectorAll?.('[data-pill-status]') || [])];
+  const detail = pills.map((pill) => pill.textContent.trim()).filter(Boolean).join(' · ');
+  pills.forEach((pill) => { pill.hidden = true; });
+  const node = facts.ownerDocument.createElement('span');
+  node.dataset.loadCalcStatusLine = line.code;
+  node.dataset.pillStatus = line.status;
+  node.className = 'load-calc-status-line';
+  node.textContent = line.text;
+  if (detail) node.title = `Details: ${detail}`;
+  facts.prepend(node);
 }
 
 export function renderLoadCalcTopologyPane(

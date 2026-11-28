@@ -3,7 +3,7 @@
 // a Run stopped by its inputs is told in plain words.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { runInputGate } from '../src/workspace/load-calc-current-system-view.js';
+import { loadCalcStatusLine, runInputGate } from '../src/workspace/load-calc-current-system-view.js';
 import { runInputFailureSentence } from '../src/workspace/load-calc-consumer-controller.js';
 
 const readyReport = { packageState: 'READY', readyMethodIds: ['GRAVITY'], blockedMethodIds: [], blockers: [] };
@@ -63,6 +63,26 @@ test('Run stopped by its inputs: plain sentence instead of the internal message'
     assert.doesNotMatch(sentence, /screening snapshot|Common Input checker/u, code);
   }
   assert.match(runInputFailureSentence('COMMON_INPUT_EVALUATION_FAILED', 'bad master'), /could not be checked \(bad master\)/u);
+});
+
+test('Status line: one plain status, in order current, blocked, out of date, not run', () => {
+  const run = (status, reason) => ({ freshness: { status, reason }, loadCases: [{ loadCaseId: 'OPE' }] });
+  assert.deepEqual(
+    { ...loadCalcStatusLine({ ...state(readyReport), distribution: run('CURRENT') }) },
+    { status: 'ok', code: 'CURRENT', text: 'Results current ✓' },
+  );
+  // Current results stay current even if a later Input Check finds issues.
+  assert.equal(loadCalcStatusLine({ ...state(blockedReport, { validationBlockerCount: 2 }), distribution: run('CURRENT') }).code, 'CURRENT');
+  assert.equal(
+    loadCalcStatusLine({ ...state(blockedReport, { validationBlockerCount: 2 }), distribution: run('STALE', 'PROJECT_DATA_CHANGED') }).text,
+    'Run blocked: 2 issues — open Input Check',
+  );
+  assert.equal(
+    loadCalcStatusLine({ ...state(readyReport), distribution: run('STALE', 'PROJECT_DATA_CHANGED') }).text,
+    'Results out of date — Calculation Defaults changed. Run again.',
+  );
+  assert.equal(loadCalcStatusLine({ ...state(readyReport), distribution: run('STALE', 'SOMETHING_NEW') }).text, 'Results out of date — inputs changed. Run again.');
+  assert.equal(loadCalcStatusLine({ ...state(null), distribution: null }).text, 'Not run yet — press Run');
 });
 
 test('Other Run failures keep their own message', () => {

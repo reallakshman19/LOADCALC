@@ -609,11 +609,12 @@ function contractSummary(distribution, supportSiteModel, routePartitionModel, au
   const siteStatus = supportSiteModel?.status || 'NOT_AVAILABLE';
   const routeStatus = routePartitionModel?.status || 'NOT_AVAILABLE';
   const status = distribution?.status || 'NOT_CALCULATED';
-  return `<section class="load-contract-summary"><h2>Calculation authority</h2>
+  // Kept for checking, folded: the header status line says what users need.
+  return `<details class="load-contract-summary" data-role="load-run-record"><summary>Run record (for checking): seal, authority and receipts</summary>
     <dl><dt>Support sites</dt><dd>${escapeHtml(siteStatus)}</dd><dt>Route partitions</dt><dd>${escapeHtml(routeStatus)}</dd><dt>Distribution</dt><dd>${escapeHtml(status)}</dd><dt>Authorization</dt><dd>${escapeHtml(authorizationState?.state || 'NOT_CONFIGURED')}</dd><dt>Authorization freshness</dt><dd>${escapeHtml(authorizationState?.authorizationFreshness || 'NOT_APPLICABLE')}</dd><dt>Execution freshness</dt><dd>${escapeHtml(authorizationState?.executionFreshness || 'NOT_APPLICABLE')}</dd></dl>
     ${authorizationMarkup(authorizedExecution, distribution, authorizationState)}
-    ${blockerMarkup(distribution?.blockers || [...(supportSiteModel?.blockers || []), ...(routePartitionModel?.blockers || [])])}
-  </section>`;
+  </details>
+  ${blockerMarkup(distribution?.blockers || [...(supportSiteModel?.blockers || []), ...(routePartitionModel?.blockers || [])])}`;
 }
 
 function authorizationMarkup(execution, distribution, authorizationState) {
