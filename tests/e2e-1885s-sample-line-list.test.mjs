@@ -54,10 +54,13 @@ test('1885S sample: Results pane shows the current values and labels', () => {
 
 test('1885S sample: Check Topology takes the support type Project Data gives 51465', () => {
   // =1006649732/51465 has no type in the source; Project Data sets it to NONE,
-  // so it is not left as an open review.
+  // so it is not left as an open review. The pipe continuity check finds the
+  // sample's 2 flanged ends with nothing attached: the user fixes or skips them.
   assert.deepEqual(result.topologyCheck, {
-    state: 'READY', blocking: 0, openReview: 0, openReviewKinds: [],
+    state: 'BLOCKED', blocking: 2, openReview: 0, openReviewKinds: [],
     projectDataClassified: ['=1006649732/51465 NONE'],
+    continuity: '6 joints, 5 branch-offs, 3 model boundaries, 2 closed ends; 2 to fix or skip.',
+    continuityProblems: ['CONTINUITY_DEAD_END', 'CONTINUITY_DEAD_END'],
   });
 });
 

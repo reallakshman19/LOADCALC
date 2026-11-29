@@ -199,6 +199,28 @@ export function advancedShellStyles() {
     .load-calc-topology-skip-error { flex-basis: 100%; margin: 0 0 4px; padding: 5px 8px; border: 1px solid #b91c1c; border-radius: 4px; background: #2a0b0b; color: #fca5a5 !important; font-size: 12px; text-align: left; }
     .load-calc-topology-skip select { max-width: 220px; padding: 6px; border: 1px solid #334155; border-radius: 4px; background: #07101e; color: #e2e8f0; }
     .load-calc-topology-fix-label { color: #4ade80 !important; font-size: 12px; white-space: nowrap; }
+    .load-calc-continuity { margin-top: 14px; padding: 12px 14px; border: 1px solid #1e3a5f; border-radius: 7px; background: #0b1424; color: #cbd5e1; }
+    .load-calc-continuity h3 { margin: 0 0 6px; color: #f8fafc; }
+    .load-calc-continuity > p { margin: 0 0 8px; color: #94a3b8; }
+    .load-calc-continuity__chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+    .load-calc-continuity__chip { padding: 3px 9px; border: 1px solid #334155; border-radius: 999px; font-size: 12px; color: #cbd5e1; }
+    .load-calc-continuity__chip strong { color: #f8fafc; }
+    .load-calc-continuity [data-tone="ok"] { border-color: #166534; }
+    .load-calc-continuity [data-tone="problem"] { border-color: #b91c1c; background: rgba(185, 28, 28, 0.15); }
+    .load-calc-continuity [data-tone="skipped"] { border-color: #a16207; background: rgba(161, 98, 7, 0.15); }
+    .load-calc-continuity__note { font-size: 12px; color: #fbbf24 !important; }
+    .load-calc-continuity__problems { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+    .load-calc-continuity__problems li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 10px; align-items: start; padding: 8px 10px; border: 1px solid #1e293b; border-radius: 6px; background: #07101e; }
+    .load-calc-continuity__problems li[data-review="SKIPPED"] { opacity: 0.85; }
+    .load-calc-continuity__label { display: inline-block; padding: 2px 8px; border: 1px solid #334155; border-radius: 4px; font-size: 12px; font-weight: 600; white-space: nowrap; color: #f8fafc; }
+    .load-calc-continuity__text p { margin: 0; color: #e2e8f0; }
+    .load-calc-continuity__text small { display: block; margin-top: 3px; color: #94a3b8; }
+    .load-calc-continuity__actions { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .load-calc-continuity__actions .load-calc-topology-skip { justify-content: flex-start; }
+    .load-calc-continuity__actions small { color: #fbbf24; font-size: 12px; }
+    .load-calc-continuity__others { margin-top: 8px; }
+    .load-calc-continuity__others summary { cursor: pointer; color: #93c5fd; }
+    .load-calc-continuity__others ul { margin: 6px 0 0; padding-left: 0; list-style: none; display: grid; gap: 4px; font-size: 13px; }
     .load-calc-error-check__passed { padding: 14px; border: 1px solid #166534; border-radius: 7px; background: rgba(22, 101, 52, 0.12); color: #4ade80; }
     .load-calc-error-check__review { padding: 14px; border: 1px solid #a16207; border-radius: 7px; background: rgba(161, 98, 7, 0.12); color: #fbbf24; }
     .load-calc-error-check__blocked { padding: 14px; border: 1px solid #991b1b; border-radius: 7px; background: rgba(153, 27, 27, 0.12); color: #f87171; }

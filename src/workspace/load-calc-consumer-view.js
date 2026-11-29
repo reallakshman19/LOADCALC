@@ -291,7 +291,9 @@ export function renderLoadCalcTopologyPane(
   const modelBlockers = loadModelTopologyBlockers(supportSiteModel, routePartitionModel);
   const blockingFindings = topologyCheck?.blockingFindings || [];
   const reviewFindings = topologyCheck?.reviewFindings || [];
-  const findings = topologyCheck?.findings || [];
+  // Pipe continuity has its own section; the sections below list the rest.
+  const continuityFindings = (topologyCheck?.findings || []).filter(isContinuityFinding);
+  const findings = (topologyCheck?.findings || []).filter((finding) => !isContinuityFinding(finding));
   const geometryFindings = findings.filter((finding) => !isSupportSemanticFinding(finding));
   const semanticFindings = findings.filter(isSupportSemanticFinding);
   const topologyReady = supportSiteModel?.status === 'READY' && routePartitionModel?.status === 'READY';
@@ -306,7 +308,7 @@ export function renderLoadCalcTopologyPane(
     ? 'Acknowledge review & continue'
     : 'Continue to Project Data';
   const actionMarkup = `<div class="load-calc-error-check__actions">
-    ${findings.length ? '<button type="button" class="button" data-load-calc-tab="3d">Review findings in 3D</button>' : ''}
+    ${findings.length || continuityFindings.length ? '<button type="button" class="button" data-load-calc-tab="3d">Review findings in 3D</button>' : ''}
     ${requiresFix ? '' : `<button type="button" class="button button--primary" data-load-calc-tab="project-data">${continueLabel}</button>`}
   </div>`;
   container.innerHTML = `<section class="load-calc-error-check load-calc-topology" data-role="load-calc-topology" data-status="${status}">
@@ -315,8 +317,10 @@ export function renderLoadCalcTopologyPane(
         <p>${topologyStatusMessage(status, topologyCheck)}</p></div>
       ${actionMarkup}
     </header>
+    ${continuityMarkup(topologyCheck, continuityFindings, skipError)}
     ${topologyAutofixPolicyMarkup(gapToleranceMm, exactFixCount, policyFeedback)}
     <div class="load-calc-error-check__summary">
+      ${diagnosticCard('Pipe continuity', continuityCardStatus(continuityFindings, topologyCheck?.continuity), continuityFindings.filter((finding) => finding.reviewDisposition !== 'SKIPPED').length)}
       ${diagnosticCard('Support locations', supportSiteModel?.status || 'NOT_AVAILABLE', supportSiteModel?.summary?.physicalLocationCount)}
       ${diagnosticCard('Routes', routePartitionModel?.status || 'NOT_AVAILABLE', routePartitionModel?.summary?.routeCount)}
       ${diagnosticCard('Geometry findings', findingSetStatus(geometryFindings), geometryFindings.length)}
@@ -329,6 +333,101 @@ export function renderLoadCalcTopologyPane(
     ${topologyFindingsMarkup(findings, topologyCheck, skipError)}
     ${topologyDispositionMarkup(status, topologyCheck)}
   </section>`;
+}
+
+export function isContinuityFinding(finding) {
+  return finding?.reviewCategory === 'CONTINUITY' || finding?.kind === 'CONTINUITY_CHECK_FAILED';
+}
+
+const CONTINUITY_SKIP_REASONS = Object.freeze([
+  ['OPEN_END_IS_CORRECT', 'Open end is correct (vent, drain, instrument)'],
+  ['CONNECTS_TO_EQUIPMENT', 'Connects to equipment or a nozzle not in this model'],
+  ['KEEP_AS_SEPARATE_PIECES', 'Keep as separate pieces (no join)'],
+  ['KNOWN_SOURCE_DATA_LIMITATION', 'Known model limitation, checked by an engineer'],
+  ['ACCEPTED_FOR_CURRENT_CALCULATION', 'Accept for this calculation'],
+]);
+const CONTINUITY_SKIP_WORDS = new Map(CONTINUITY_SKIP_REASONS);
+
+const CLOSE_THE_GAP = 'Fix: close the gap in 3D Edit (TopoFix for 6 mm or less, or Connect endpoints), then Commit. Or Skip to keep the pieces apart: the Run treats both sides as free ends.';
+const CONTINUITY_FIX_WORDS = Object.freeze({
+  BROKEN_PIPE: CLOSE_THE_GAP,
+  BROKEN_JOINT: CLOSE_THE_GAP,
+  GAP: CLOSE_THE_GAP,
+  BRANCH_NOT_AT_TEE: 'Fix: put the branch start on its tee in 3D Edit, or correct the model. Or Skip: the Run treats the branch as a separate pipe.',
+  DEAD_END: 'Fix: add what is missing at this end in the source model. Or Skip if the open end is correct: the Run treats it as a free end.',
+  NO_SUPPORT: 'Fix: add a support or connect this piece. Or Skip: the Run does not carry its weight.',
+  CHECK: 'Look at it in 3D. Fix it in the source model, or Skip to keep the pieces apart.',
+});
+
+function continuityCardStatus(continuityFindings, continuity) {
+  if (continuity && continuity.state !== 'READY') return 'BLOCKED';
+  if (continuityFindings.some((finding) => finding.reviewDisposition !== 'SKIPPED')) return 'BLOCKED';
+  return continuityFindings.length ? 'REVIEW_REQUIRED' : 'READY';
+}
+
+/**
+ * Pipe continuity as the Run sees it: counts, one row per problem (Show in
+ * 3D, Skip with a reason, Restore), and the other points in a fold.
+ */
+function continuityMarkup(topologyCheck, continuityFindings, skipError) {
+  const continuity = topologyCheck?.continuity;
+  if (!continuity) return '';
+  const head = '<h3>Pipe continuity (what the Run uses)</h3>';
+  if (continuity.state !== 'READY') {
+    const failed = continuityFindings.find((finding) => finding.kind === 'CONTINUITY_CHECK_FAILED');
+    return `<section class="load-calc-continuity" data-topology-review-section="continuity" data-continuity-state="${escapeHtml(continuity.state)}">${head}
+      <p>${failed ? escapeHtml(failed.message) : 'Not checked yet: the model is still loading.'}</p></section>`;
+  }
+  const open = continuityFindings.filter((finding) => finding.reviewDisposition !== 'SKIPPED');
+  const skipped = continuityFindings.length - open.length;
+  const counts = continuity.counts || {};
+  const chips = [
+    ['JOINT', counts.JOINT, 'joined', 'ok'],
+    ['BRANCH_OFF', counts.BRANCH_OFF, 'branch-offs', 'ok'],
+    ['MODEL_BOUNDARY', counts.MODEL_BOUNDARY, 'boundaries', 'info'],
+    ['CLOSED_END', counts.CLOSED_END, 'closed', 'info'],
+    ['open', open.length, 'to fix or skip', open.length ? 'problem' : 'ok'],
+    ['skipped', skipped, 'skipped', 'skipped'],
+  ].map(([key, value, words, tone]) => `<span class="load-calc-continuity__chip" data-continuity-count="${key}" data-tone="${tone}"><strong>${escapeHtml(value || 0)}</strong> ${escapeHtml(words)}</span>`).join('');
+  const others = (continuity.points || []).filter((point) => !point.problem);
+  return `<section class="load-calc-continuity" data-topology-review-section="continuity" data-continuity-state="READY" data-continuity-open="${open.length}">
+    ${head}
+    <p>Every pipe end the Run sees, checked against the model's own start and end references. ${open.length ? 'Fix or skip each problem below, then Run.' : 'Nothing blocks the Run.'}</p>
+    <div class="load-calc-continuity__chips">${chips}</div>
+    <p class="load-calc-continuity__note" data-continuity-run-joins="false">Today the Run does not join pipe across branches: it treats joints and branch-offs as free pipe ends.</p>
+    ${continuityFindings.length ? `<ul class="load-calc-continuity__problems">${continuityFindings.map((finding) => continuityProblemMarkup(finding, skipError)).join('')}</ul>` : ''}
+    ${others.length ? `<details class="load-calc-continuity__others"><summary>All other points (${others.length}): joints, branch-offs, boundaries, closed ends</summary>
+      <ul>${others.map((point) => `<li data-continuity-point="${escapeHtml(point.pointId)}" data-continuity-type="${escapeHtml(point.type)}"><span class="load-calc-continuity__label" data-tone="${point.type === 'JOINT' || point.type === 'BRANCH_OFF' ? 'ok' : 'info'}">${escapeHtml(point.label)}</span> ${escapeHtml(point.text)}</li>`).join('')}</ul>
+    </details>` : ''}
+  </section>`;
+}
+
+function continuityProblemMarkup(finding, skipError) {
+  const skippedRow = finding.reviewDisposition === 'SKIPPED';
+  const entityId = finding.sourceScope?.entityIds?.[0];
+  const show = entityId
+    ? `<button type="button" class="button" data-non-fea-investigation-entity-id="${escapeHtml(entityId)}">Show in 3D</button>`
+    : '';
+  const error = skipError && skipError.findingId === finding.id
+    ? `<p class="load-calc-topology-skip-error" role="alert">${escapeHtml(skipError.message)}</p>`
+    : '';
+  const decision = skippedRow
+    ? `<small data-continuity-skip-reason>Skipped: ${escapeHtml(CONTINUITY_SKIP_WORDS.get(finding.skipReason) || finding.skipReason)}. The Run treats it as a free end.</small>
+       <button type="button" class="button" data-load-calc-topology-restore="${escapeHtml(finding.id)}">Restore</button>`
+    : finding.id.startsWith('system:') ? '' : `<div class="load-calc-topology-skip">
+      ${error}
+      <select data-load-calc-topology-skip-reason aria-label="Reason for skipping this continuity problem">
+        <option value="">Pick a reason first (required)…</option>
+        ${CONTINUITY_SKIP_REASONS.map(([value, words]) => `<option value="${value}">${escapeHtml(words)}</option>`).join('')}
+      </select>
+      <button type="button" class="button" data-load-calc-topology-skip="${escapeHtml(finding.id)}">Skip</button>
+    </div>`;
+  return `<li data-topology-finding-id="${escapeHtml(finding.id)}" data-continuity-type="${escapeHtml(finding.continuityType || '')}" data-review="${skippedRow ? 'SKIPPED' : 'OPEN'}">
+    <span class="load-calc-continuity__label" data-tone="${skippedRow ? 'skipped' : 'problem'}">${escapeHtml(finding.sourceLabel || 'Check')}</span>
+    <span class="load-calc-continuity__text"><p>${escapeHtml(finding.message)}</p>
+      ${skippedRow ? '' : `<small>${escapeHtml(CONTINUITY_FIX_WORDS[finding.continuityType] || CONTINUITY_FIX_WORDS.CHECK)}</small>`}</span>
+    <span class="load-calc-continuity__actions">${show}${decision}</span>
+  </li>`;
 }
 
 function diagnosticCard(label, status, value) {
@@ -561,6 +660,9 @@ function topologyStatusMessage(status, topologyCheck) {
   const skippedNote = skipped ? ` ${skipped} finding(s) have been marked as reviewed and skipped.` : '';
   if (status === 'BLOCKED') {
     const count = topologyCheck?.blockingIssueCount || 0;
+    if (count && onlyContinuityBlockers(topologyCheck)) {
+      return `${count} pipe continuity problem${count === 1 ? '' : 's'} to fix or skip before Run.${skippedNote}`;
+    }
     return `${count} issue${count === 1 ? '' : 's'} must be fixed before you can continue.${skippedNote}`;
   }
   if (status === 'REVIEW_REQUIRED') {
@@ -573,7 +675,15 @@ function topologyStatusMessage(status, topologyCheck) {
   return 'No issues found. You can continue to the next step.';
 }
 
+function onlyContinuityBlockers(topologyCheck) {
+  const blocking = topologyCheck?.blockingFindings || [];
+  return blocking.length > 0 && blocking.every(isContinuityFinding);
+}
+
 function topologyDispositionMarkup(status, topologyCheck) {
+  if (status === 'BLOCKED' && onlyContinuityBlockers(topologyCheck)) {
+    return '<p class="load-calc-error-check__blocked-plain">Fix or skip each pipe continuity problem above, then continue.</p>';
+  }
   if (status === 'BLOCKED') {
     const exactFixCount = topologyCheck?.autoFix?.certifiedExactGapCount || 0;
     const gapToleranceMm = topologyCheck?.autoFix?.exactToleranceMm

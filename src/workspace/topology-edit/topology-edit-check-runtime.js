@@ -35,6 +35,8 @@ import {
   SUPPORT_TYPE_OVERRIDE_PATH,
   createProjectDataSupportTypeLookup,
 } from '../support-sites/support-site-model.js';
+import { currentContinuity } from '../routes/current-continuity.js';
+import { continuitySummaryText } from '../routes/continuity-model.js';
 
 export { TOPOLOGY_EDIT_CHECK_SNAPSHOT_SCHEMA };
 
@@ -72,7 +74,11 @@ export function evaluateCurrentTopologyCheck() {
 
   const attachmentModel = SupportRestraintStore.getAttachmentModel();
   const restraintModel = SupportRestraintStore.getRestraintModel();
+  // Pipe continuity as the Run sees it (its own routes and support sites).
+  const continuity = currentContinuity(dataset);
   const basisKey = semanticHash({
+    continuityState: continuity.state,
+    continuityModelHash: continuity.model?.semanticHash ?? continuity.error ?? null,
     datasetId: dataset.datasetId,
     datasetVersion: dataset.version ?? null,
     sourceSha256: dataset.sourceSha256 ?? null,
@@ -101,6 +107,7 @@ export function evaluateCurrentTopologyCheck() {
       canonicalTopology,
       basisKey,
       exactToleranceMm,
+      continuity,
     });
   } catch (error) {
     return publishSnapshot(failedSnapshot(
@@ -133,11 +140,16 @@ export function evaluateCanonicalTopologyCheck(input) {
   );
   const classifiedIssueIds = new Set(classified.map((row) => row.issueId));
   const issues = rawIssues.filter((issue) => !classifiedIssueIds.has(issue.id));
-  const findings = issues.map((issue) => issueRecord(
-    issue,
-    input.dataset,
-    input.canonicalTopology,
-  ));
+  // Continuity problems block the Run until fixed or skipped; they come first.
+  const continuity = input.continuity ?? currentContinuity(input.dataset);
+  const findings = [
+    ...continuityFindingRecords(continuity),
+    ...issues.map((issue) => issueRecord(
+      issue,
+      input.dataset,
+      input.canonicalTopology,
+    )),
+  ];
   const blockingFindings = findings.filter((finding) => finding.disposition === 'BLOCK');
   const reviewFindings = findings.filter((finding) => finding.disposition === 'REVIEW');
   const autoFixPlan = buildHighConfidenceGapAutofixPlan(
@@ -171,6 +183,7 @@ export function evaluateCanonicalTopologyCheck(input) {
     countsByKind: countBy(findings, 'kind'),
     countsBySeverity: countBy(findings, 'severity'),
     projectDataClassifiedSupports: classified,
+    continuity: continuitySnapshot(continuity),
     autoFix: {
       exactToleranceMm: autoFixPlan.exactToleranceMm,
       nearToleranceMm: autoFixPlan.nearToleranceMm,
@@ -192,6 +205,72 @@ export function evaluateCanonicalTopologyCheck(input) {
 export function invalidateTopologyCheckSnapshot() {
   cachedBasisKey = '';
   cachedSnapshot = null;
+}
+
+/**
+ * Continuity problems as BLOCK findings. Each keeps its point's fingerprint,
+ * so a Skip stays with that point (see the review store). A check that could
+ * not run is a system blocker: it cannot be skipped.
+ */
+function continuityFindingRecords(continuity) {
+  if (continuity?.state === 'FAILED') {
+    return [systemFinding('CONTINUITY_CHECK_FAILED', `The pipe continuity check could not run: ${continuity.error}`)];
+  }
+  return (continuity?.model?.findings || []).map((point) => ({
+    id: point.pointId,
+    kind: `CONTINUITY_${point.type}`,
+    severity: 'HIGH',
+    disposition: 'BLOCK',
+    message: point.text,
+    reviewCategory: 'CONTINUITY',
+    userAction: point.fix === 'AUTO_MERGE' ? 'CONTINUITY_AUTO_FIX' : 'CONTINUITY_FIX_IN_3D',
+    sourceLabel: point.label,
+    nodeIds: [],
+    edgeIds: [],
+    suggestedAutofix: null,
+    distanceMm: point.distanceMm,
+    sourceScope: {
+      entityIds: [...point.entityIds],
+      branchIds: [...point.branchIds],
+      lineKeys: [...point.lineKeys],
+    },
+    continuityType: point.type,
+    continuityFix: point.fix,
+    positionMm: point.positionMm,
+    fingerprint: point.fingerprint,
+  }));
+}
+
+// Every classified point (labels in 3D, counts on Check Topology).
+function continuitySnapshot(continuity) {
+  const model = continuity?.model;
+  if (!model) {
+    return { state: continuity?.state || 'NOT_AVAILABLE', error: continuity?.error || null, points: [] };
+  }
+  return {
+    state: 'READY',
+    error: null,
+    schema: model.schema,
+    semanticHash: model.semanticHash,
+    endCount: model.endCount,
+    counts: { ...model.counts },
+    problemCount: model.problemCount,
+    summaryText: continuitySummaryText(model),
+    points: model.points.map((point) => ({
+      pointId: point.pointId,
+      type: point.type,
+      problem: point.problem,
+      label: point.label,
+      text: point.text,
+      positionMm: point.positionMm,
+      distanceMm: point.distanceMm,
+      branchIds: [...point.branchIds],
+      lineKeys: [...point.lineKeys],
+      entityIds: [...point.entityIds],
+      fix: point.fix,
+      fingerprint: point.fingerprint,
+    })),
+  };
 }
 
 function projectDataClassifiedSupports(issues, dataset, canonicalTopology, profile) {

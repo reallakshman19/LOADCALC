@@ -64,8 +64,19 @@ class TopologyEditFindingReviewStore {
     const activeSkipByFindingId = new Map(
       [...activeByFindingId].filter(([, receipt]) => receipt.action === 'SKIP'),
     );
+    // A finding with a fingerprint (pipe continuity) keeps its Skip while that
+    // point is unchanged, whatever else in the model changed.
+    const activeByFingerprint = currentDispositionByFingerprint(
+      state.receipts.filter((receipt) => receipt.finding?.fingerprint
+        && receipt.datasetId === rawSnapshot.basis?.datasetId),
+    );
+    const activeSkip = (finding) => {
+      if (!finding.fingerprint) return activeSkipByFindingId.get(finding.id);
+      const receipt = activeByFingerprint.get(finding.fingerprint);
+      return receipt?.action === 'SKIP' ? receipt : undefined;
+    };
     const findings = rawSnapshot.findings.map((finding) => {
-      const receipt = activeSkipByFindingId.get(finding.id);
+      const receipt = activeSkip(finding);
       return receipt
         ? { ...finding, reviewDisposition: 'SKIPPED', skipReceiptId: receipt.receiptId,
           skipReason: receipt.reason, skippedAt: receipt.reviewedAt }
@@ -79,7 +90,7 @@ class TopologyEditFindingReviewStore {
     const reviewFindings = findings.filter((finding) => (
       finding.disposition === 'REVIEW' && finding.reviewDisposition !== 'SKIPPED'
     ));
-    const activeReceipts = skippedFindings.map((finding) => activeSkipByFindingId.get(finding.id));
+    const activeReceipts = skippedFindings.map((finding) => activeSkip(finding));
     const material = {
       ...rawSnapshot,
       snapshotHash: undefined,
@@ -169,6 +180,7 @@ class TopologyEditFindingReviewStore {
         nodeIds: finding.nodeIds,
         edgeIds: finding.edgeIds,
         sourceScope: finding.sourceScope,
+        ...(finding.fingerprint ? { fingerprint: finding.fingerprint } : {}),
       },
     };
     const receipt = deepFreeze({
@@ -230,11 +242,13 @@ function writeState(storage, state) {
   storage.setItem(STORAGE_KEY, JSON.stringify(state));
 }
 
+// Fingerprinted (continuity) findings are bound by their own fingerprint, so
+// they are left out here: they neither keep nor reopen other Skips.
 function topologyFindingBasisHash(snapshot) {
   return semanticHash({
     checkerSchema: snapshot.schema,
     basis: snapshot.basis,
-    findings: snapshot.findings.map((finding) => ({
+    findings: snapshot.findings.filter((finding) => !finding.fingerprint).map((finding) => ({
       id: finding.id,
       kind: finding.kind,
       severity: finding.severity,
@@ -250,6 +264,13 @@ function topologyFindingBasisHash(snapshot) {
 function currentDispositionByFinding(receipts) {
   return receipts.reduce((current, receipt) => {
     current.set(receipt.finding.id, receipt);
+    return current;
+  }, new Map());
+}
+
+function currentDispositionByFingerprint(receipts) {
+  return receipts.reduce((current, receipt) => {
+    current.set(receipt.finding.fingerprint, receipt);
     return current;
   }, new Map());
 }

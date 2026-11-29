@@ -397,6 +397,13 @@ function normalizeTopologyStatus(workflow, state) {
   const blockers = readiness.topologyBlockerCount ?? 0;
   const openReview = readiness.topologyOpenReviewCount ?? 0;
   const skipped = readiness.topologySkippedCount ?? 0;
+  const continuityOpen = readiness.topologyContinuityOpenCount ?? 0;
+  // Only pipe continuity problems: each is fixed or skipped by the user.
+  if (blockers > 0 && continuityOpen === blockers) {
+    button.dataset.stepState = 'ready';
+    status.textContent = `${continuityOpen} to fix or skip`;
+    return;
+  }
   // Blockers = hard failures (structural topology not valid)
   if (blockers > 0) {
     button.dataset.stepState = 'ready';

@@ -929,6 +929,9 @@ function createWorkflowReadiness(context, topologyCheck) {
   return Object.freeze({
     datasetReady: Boolean(context?.datasetId),
     topologyBlockerCount,
+    // Open pipe continuity problems (fix or skip each before Run).
+    topologyContinuityOpenCount: (topologyCheck?.blockingFindings || [])
+      .filter((finding) => finding.reviewCategory === 'CONTINUITY' || finding.kind === 'CONTINUITY_CHECK_FAILED').length,
     topologyOpenReviewCount: topologyCheck?.reviewIssueCount || 0,
     topologySkippedCount: topologyCheck?.skippedIssueCount || 0,
     topologyReviewIssueCount: (topologyCheck?.reviewIssueCount || 0)

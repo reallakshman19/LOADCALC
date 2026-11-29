@@ -120,6 +120,9 @@ async function run(lineListPath, warnings) {
     openReviewKinds: topologyCheckSnapshot.reviewFindings.map((finding) => finding.kind),
     projectDataClassified: topologyCheckSnapshot.projectDataClassifiedSupports
       .map((row) => `${row.tag} ${row.type}`),
+    continuity: topologyCheckSnapshot.continuity?.summaryText ?? null,
+    continuityProblems: topologyCheckSnapshot.blockingFindings
+      .filter((finding) => finding.reviewCategory === 'CONTINUITY').map((finding) => finding.kind),
   };
 
   // 6. Run, through the same controller method as the Run button.
