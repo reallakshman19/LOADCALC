@@ -56,7 +56,7 @@ test('Panel: summary, problems first with Skip (reason required), then the other
   assert.match(html, /Fix: add what is missing at this end in the source model/u);
   assert.match(html, /data-continuity-row="p-joint" data-tone="ok" class="is-selected"/u);
   assert.doesNotMatch(html, /data-continuity-show="p-bound"/u, 'no Show without a part to show');
-  assert.match(html, /data-continuity-run-joins="false"/u);
+  assert.match(html, /data-continuity-run-joins="true">The Run joins the pipe at each joint and carries each branch-off onto its header/u);
   const skipped = continuityPanelMarkup({ snapshot: snapshot('SKIPPED') });
   assert.match(skipped, /Skipped: Open end is correct \(vent, drain, instrument\)/u);
   assert.match(skipped, /data-continuity-restore="p-dead">Restore</u);

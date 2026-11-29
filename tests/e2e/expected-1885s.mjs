@@ -4,6 +4,11 @@
 // Sample Line List (repo): 0 mm insulation and the 1000 kg/m3 fluid density
 // fallback (SAMPLE ASSUMPTIONS), no line temperatures, so thermal results are 0.
 // Real Line List (local only): insulation, densities and T2 = 309 degC per line.
+//
+// 2026-11-29 (owner-approved, ROADMAP "Pipe continuity"): the Run joins the
+// pipe at the 6 confirmed joints and carries the 5 branch-offs onto their
+// header, so the vertical loads near joints and tees changed. Totals did not.
+// Before -> after for every support: docs/continuity-before-after-1885s.md.
 
 export const SAMPLE_EXPECTED = Object.freeze({
   proposals: 172,
@@ -11,32 +16,32 @@ export const SAMPLE_EXPECTED = Object.freeze({
   // Golden vertical loads, N: [EMPTY, OPE, HYD]. With the sample's 1000 kg/m3
   // fluid fallback, OPE = HYD on the 10" S8810101 line (PS-12059).
   supportVerticalN: {
-    'PS-12244': [3733.5, 3755.6, 4063.5],
-    'PS-12247': [8752.9, 8771.5, 9031.0],
-    'PS-12250': [7316.4, 7324.4, 7436.7],
-    'PS-12059': [6787.4, 8234.3, 8234.3],
-    'PS-12268': [2502.0, 2531.4, 2940.7],
+    'PS-12244': [4253.8, 4297.1, 4565.6],
+    'PS-12247': [8284.2, 8306.7, 8595.5],
+    'PS-12250': [3462.3, 3466.8, 3529.6],
+    'PS-12059': [2185.0, 3167.8, 3167.8],
+    'PS-12268': [2500.7, 2530.1, 2939.3],
   },
-  frictionTotalN: 24073.3,
-  lineStopDesignN: { 'PS-12248': 4494, 'PS-12060': 2470 },
+  frictionTotalN: 23113.8,
+  lineStopDesignN: { 'PS-12248': 4464, 'PS-12060': 950 },
 });
 
 export const REAL_EXPECTED = Object.freeze({
   proposals: 215,
   appliedN: { EMPTY: 101421.0, OPE: 102521.3, HYD: 117843.5 },
   supportVerticalN: {
-    'PS-12244': [4012.6, 4034.8, 4342.7],
-    'PS-12247': [8928.8, 8947.5, 9207.0],
-    'PS-12250': [7572.2, 7580.2, 7692.5],
-    'PS-12059': [7920.4, 8017.3, 9367.3],
-    'PS-12268': [2876.8, 2906.2, 3315.6],
+    'PS-12244': [4520.3, 4541.2, 4832.1],
+    'PS-12247': [8552.2, 8573.1, 8863.5],
+    'PS-12250': [3654.1, 3658.6, 3721.3],
+    'PS-12059': [2930.5, 2996.3, 3913.3],
+    'PS-12268': [2875.4, 2904.8, 3314.0],
   },
   // EMPTY difference from the sample run: Line List insulation, 1,407 kg
   // (hand check 2026-11-27: 120 / 100 / 80 mm on 10" / 8" / 6").
   insulationN: 13802.5,
   operatingC: 309,
-  frictionTotalN: 24565.0,
-  lineStopDesignN: { 'PS-12248': 4690, 'PS-12060': 2405, 'PS-12240': 1374 },
+  frictionTotalN: 23682.2,
+  lineStopDesignN: { 'PS-12248': 4674, 'PS-12060': 899, 'PS-12240': 1415 },
   guideBoundsN: { 'PS-12268': [2144.4, 8577.8], 'PS-12242': [496.0, 1984.1], 'PS-12248': [3.0, 152.6] },
   lineStopThermal: { bounded: 0, lineEndUnknown: 9, findings: 7, ps12060FindingKN: 738.7 },
 });
@@ -46,11 +51,14 @@ export const COMMON_EXPECTED = Object.freeze({
   method: 'CONTINUOUS_SPAN_THREE_MOMENT_V1',
   supportSites: 36,
   restraintCodes: { R: 19, NONE: 5, 'R+G+LS': 5, 'R+LS': 6, 'R+G': 1 },
-  exceptionCounts: { OVERHANG_CANTILEVER_TRANSFER: 37, BRANCH_LOAD_TRANSFERRED_TO_HOST: 2, SUPPORT_LIFTOFF_RELEASED: 1 },
+  // Joined pipe: 21 free pipe ends carry an overhang (37 before the joins),
+  // all 5 branch-offs pass their end load to the header, no support lifts off.
+  exceptionCounts: { OVERHANG_CANTILEVER_TRANSFER: 21, BRANCH_LOAD_TRANSFERRED_TO_HOST: 5 },
   fittingClearWinners: 26,
   fittingReviewRows: 31,
   sampleFittingWeights: 5,
-  slidingSupports: 25,
+  slidingSupports: 26,
+  liftedOffSupports: 0,
   lineStops: 11,
   guides: 6,
 });

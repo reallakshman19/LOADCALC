@@ -142,6 +142,8 @@ Core code for both is in `src/core/empirical-continuous-span/`. Guide and line s
 
 #### Option B in the Run (owner-approved as empirical, 2026-11-26)
 
+(The Run columns in this section are from before the 2026-11-29 continuity joins; current values in "Pipe continuity" below.)
+
 The Run now uses **`CONTINUOUS_SPAN_THREE_MOMENT_V1`** (Option B) by default: Project Data `gravityMethod = AUTO` selects it wherever V2 used to be selected. V2 stays selectable by setting `loadCalculation.gravityMethod` to `CHAINAGE_TRIBUTARY_SPAN_V2`. V3_COG is still chosen when every component has a qualified CoG, because B uses V2's midpoint application points.
 
 How it works, per route and load case:
@@ -395,51 +397,66 @@ Every support site, client Line List (insulation, densities, T2 = 309 °C), Opti
 
 | # | Support | Line | Branch | Type | EMPTY | OPE | HYD | Friction μ·N_OPE | Line stop axial, friction | Line stop with push, lower – upper | Guide lateral, lower – upper |
 | ---: | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | --- | --- |
-| 1 | PS-12060 | S8810101 | B1 | R+G+LS | 6,519 | 6,605 | 7,808 | — | 2,405 | 2,405 – open; FINDING: 739 kN if the line end is fixed | 0 – 0 |
-| 2 | PS-12059 | S8810101 | B1 | R | 7,920 | 8,017 | 9,367 | 2,405 |  |  |  |
+| 1 | PS-12060 | S8810101 | B1 | R+G+LS | 8,603 | 8,705 | 10,125 | — | 899 | 899 – open; FINDING: 739 kN if the line end is fixed | 0 – 0 |
+| 2 | PS-12059 | S8810101 | B1 | R | 2,930 | 2,996 | 3,913 | 899 |  |  |  |
 | 3 | =1006649732/51465 | S8810101 | B3 | NONE | 0 | 0 | 0 | — |  |  |  |
-| 4 | =1006649732/51478 | S8810101 | B4 | R | 357 | 358 | 358 | 107 |  |  |  |
-| 5 | PS-12171 | S8810101 | B6 | R | 3,427 | 3,479 | 4,205 | 1,044 |  |  |  |
-| 6 | PS-12166 | S8810101 | B7 | R+LS | 3,926 | 3,975 | 4,651 | 1,192 | 0 | 0 – open; FINDING: 11,589 kN if the line end is fixed (= fully blocked growth) |  |
-| 7 | PS-12034 | S8810103 | B1 | R+LS | 4,910 | 4,967 | 5,758 | 1,490 | 1,236 | 1,236 – open; FINDING: 378 kN if the line end is fixed |  |
-| 8 | PS-12228 | S8810103 | B1 | R | 4,060 | 4,120 | 4,963 | 1,236 |  |  |  |
-| 9 | PS-12243 | S8810111 | B1 | R+LS | 2,626 | 2,662 | 3,166 | 799 | 0 | 0 – open |  |
+| 4 | =1006649732/51478 | S8810101 | B4 | R | 1,501 | 1,501 | 1,502 | 450 |  |  |  |
+| 5 | PS-12171 | S8810101 | B6 | R | 4,598 | 4,654 | 5,440 | 1,396 |  |  |  |
+| 6 | PS-12166 | S8810101 | B7 | R+LS | 7,239 | 7,325 | 8,529 | 2,198 | 0 | 0 – open; FINDING: 11,589 kN if the line end is fixed (= fully blocked growth) |  |
+| 7 | PS-12034 | S8810103 | B1 | R+LS | 5,429 | 5,489 | 6,333 | 1,647 | 902 | 902 – open; FINDING: 378 kN if the line end is fixed |  |
+| 8 | PS-12228 | S8810103 | B1 | R | 2,953 | 3,006 | 3,753 | 902 |  |  |  |
+| 9 | PS-12243 | S8810111 | B1 | R+LS | 2,292 | 2,327 | 2,816 | 698 | 0 | 0 – open |  |
 | 10 | =1006649732/51422 | S8810111 | B1 | NONE | 0 | 0 | 0 | — |  |  |  |
-| 11 | PS-12263 | S8810111 | B1 | R | 2,096 | 2,123 | 2,496 | 637 |  |  |  |
-| 12 | PS-12242 | S8810111 | B1 | R+G | 2,420 | 2,458 | 2,988 | 737 |  |  | 496 – 1,984 |
-| 13 | PS-12240 | S8810111 | B1 | R+LS | 3,562 | 3,616 | 4,371 | 1,085 | 1,374 | 1,374 – open |  |
-| 14 | PS-12061 | S8810111 | B1 | R | 1,823 | 1,850 | 2,238 | 555 |  |  |  |
-| 15 | PS-12170 | S8810111 | B2 | R | 3,272 | 3,321 | 4,003 | 996 |  |  |  |
-| 16 | PS-12169 | S8810111 | B2 | R+G+LS | 4,105 | 4,167 | 5,039 | — | 996 | 996 – open | 0 – 0 |
-| 17 | PS-12165 | S8810111 | B2 | R | 2,020 | 2,051 | 2,492 | 615 |  |  |  |
-| 18 | PS-12297 | S8810111 | B2 | R | 978 | 990 | 1,158 | 297 |  |  |  |
-| 19 | PS-12156 | S8810111 | B2 | R | 1,987 | 2,013 | 2,372 | 604 |  |  |  |
+| 11 | PS-12263 | S8810111 | B1 | R | 2,183 | 2,210 | 2,596 | 663 |  |  |  |
+| 12 | PS-12242 | S8810111 | B1 | R+G | 2,467 | 2,506 | 3,047 | 752 |  |  | 496 – 1,984 |
+| 13 | PS-12240 | S8810111 | B1 | R+LS | 3,319 | 3,370 | 4,073 | 1,011 | 1,415 | 1,415 – open |  |
+| 14 | PS-12061 | S8810111 | B1 | R | 2,613 | 2,652 | 3,198 | 796 |  |  |  |
+| 15 | PS-12170 | S8810111 | B2 | R | 4,031 | 4,090 | 4,922 | 1,227 |  |  |  |
+| 16 | PS-12169 | S8810111 | B2 | R+G+LS | 4,031 | 4,093 | 4,951 | — | 1,227 | 1,227 – open | 0 – 0 |
+| 17 | PS-12165 | S8810111 | B2 | R | 2,220 | 2,254 | 2,727 | 676 |  |  |  |
+| 18 | PS-12297 | S8810111 | B2 | R | 210 | 212 | 236 | 63 |  |  |  |
+| 19 | PS-12156 | S8810111 | B2 | R | 559 | 564 | 633 | 169 |  |  |  |
 | 20 | =1006657924/39580 | S8810112 | B6 | NONE | 0 | 0 | 0 | — |  |  |  |
-| 21 | PS-12034 | S8810112 | B6 | R+G+LS | 2,973 | 3,005 | 3,453 | — | 726 | 726 – open; FINDING: 114 kN if the line end is fixed | 0 – 0 |
-| 22 | PS-12228 | S8810112 | B6 | R | 2,381 | 2,420 | 2,958 | 726 |  |  |  |
-| 23 | PS-12244 | S8811951 | B2 | R | 4,013 | 4,035 | 4,343 | 1,210 |  |  |  |
-| 24 | PS-12246 | S8811951 | B2 | R | 2,637 | 2,650 | 2,839 | 795 |  |  |  |
-| 25 | PS-12247 | S8811951 | B2 | R | 8,929 | 8,947 | 9,207 | 2,684 |  |  |  |
+| 21 | PS-12034 | S8810112 | B6 | R+G+LS | 3,355 | 3,391 | 3,887 | — | 180 | 180 – open; FINDING: 114 kN if the line end is fixed | 0 – 0 |
+| 22 | PS-12228 | S8810112 | B6 | R | 577 | 600 | 911 | 180 |  |  |  |
+| 23 | PS-12244 | S8811951 | B2 | R | 4,520 | 4,541 | 4,832 | 1,362 |  |  |  |
+| 24 | PS-12246 | S8811951 | B2 | R | 2,450 | 2,465 | 2,665 | 739 |  |  |  |
+| 25 | PS-12247 | S8811951 | B2 | R | 8,552 | 8,573 | 8,863 | 2,572 |  |  |  |
 | 26 | =1006649732/51254 | S8811951 | B2 | NONE | 0 | 0 | 0 | — |  |  |  |
-| 27 | PS-12248 | S8811951 | B2 | R+G+LS | 3,925 | 3,954 | 4,361 | — | 4,690 | 4,690 – open; FINDING: 4,725 kN if the line end is fixed (= fully blocked growth) | 3 – 153 |
-| 28 | PS-12249 | S8811951 | B2 | R | 0 | 0 | 0 | 0 |  |  |  |
-| 29 | PS-12250 | S8811951 | B2 | R | 7,572 | 7,580 | 7,693 | 2,274 |  |  |  |
-| 30 | PS-12231 | S8811951 | B7 | R+LS | 2,204 | 2,225 | 2,514 | 667 | 545 | 2,068 – open |  |
-| 31 | PS-12311 | S8811951 | B7 | R | 1,791 | 1,818 | 2,192 | 545 |  |  |  |
-| 32 | PS-12321 | S8811951 | B7 | R | 2,192 | 2,224 | 2,670 | 667 |  |  |  |
-| 33 | PS-12295 | S8811951 | B7 | R+LS | 2,808 | 2,850 | 3,422 | 855 | 667 | 2,361 – open; FINDING: 6 kN if the line end is fixed |  |
-| 34 | PS-12267 | S8811951 | B7 | R | 1,111 | 1,133 | 1,442 | 340 |  |  |  |
-| 35 | PS-12268 | S8811951 | B7 | R+G+LS | 2,877 | 2,906 | 3,316 | — | 340 | 1,862 – open | 2,144 – 8,578 |
+| 27 | PS-12248 | S8811951 | B2 | R+G+LS | 4,465 | 4,488 | 4,806 | — | 4,674 | 4,674 – open; FINDING: 4,725 kN if the line end is fixed (= fully blocked growth) | 3 – 153 |
+| 28 | PS-12249 | S8811951 | B2 | R | 1,216 | 1,222 | 1,306 | 367 |  |  |  |
+| 29 | PS-12250 | S8811951 | B2 | R | 3,654 | 3,659 | 3,721 | 1,098 |  |  |  |
+| 30 | PS-12231 | S8811951 | B7 | R+LS | 4,984 | 5,009 | 5,354 | 1,503 | 415 | 1,972 – open |  |
+| 31 | PS-12311 | S8811951 | B7 | R | 1,358 | 1,382 | 1,719 | 415 |  |  |  |
+| 32 | PS-12321 | S8811951 | B7 | R | 2,329 | 2,362 | 2,819 | 709 |  |  |  |
+| 33 | PS-12295 | S8811951 | B7 | R+LS | 2,789 | 2,830 | 3,401 | 849 | 709 | 2,626 – open; FINDING: 6 kN if the line end is fixed |  |
+| 34 | PS-12267 | S8811951 | B7 | R | 1,118 | 1,140 | 1,449 | 342 |  |  |  |
+| 35 | PS-12268 | S8811951 | B7 | R+G+LS | 2,875 | 2,905 | 3,314 | — | 342 | 1,900 – open | 2,144 – 8,578 |
 | 36 | =1006649732/51378 | S8811951 | B7 | NONE | 0 | 0 | 0 | — |  |  |  |
-| | **Total** | | | | **101,421** | **102,521** | **117,843** | **24,565** | | | |
+| | **Total** | | | | **101,421** | **102,521** | **117,843** | **23,682** | | | |
 
 Hand checks on the table itself:
 - Columns add up to the Run: EMPTY / OPE / HYD and friction differ from the Run's totals by 0.000 N.
-- Friction = 0.3 × OPE, e.g. PS-12059: 0.3 × 8,017 = 2,405 N; PS-12244: 0.3 × 4,035 = 1,210 N.
-- A line stop's axial friction is its larger side's sum: PS-12060 = PS-12059 (2,405, its only neighbour); PS-12240 = PS-12263 + PS-12242 = 637 + 737 = 1,374; PS-12248 = PS-12247 + PS-12246 + PS-12244 = 2,684 + 795 + 1,210 = 4,690 (the other side, PS-12250 + PS-12249 = 2,274 + 0, is smaller).
-- Sample Line List totals (same script, `--sample`): 87,618 / 100,366 / 104,041 N and friction 24,073 N, as in the first review below.
+- Friction = 0.3 × OPE, e.g. PS-12059: 0.3 × 2,996 = 899 N; PS-12244: 0.3 × 4,541 = 1,362 N.
+- A line stop's axial friction is its larger side's sum: PS-12060 = PS-12059 (899, its only neighbour); PS-12240 = PS-12263 + PS-12242 = 663 + 752 = 1,415; PS-12248 = PS-12247 + PS-12246 + PS-12244 = 2,572 + 739 + 1,362 = 4,674 (the other side, PS-12250 + PS-12249 = 1,098 + 367, is smaller).
+- Sample Line List totals (same script, `--sample`): 87,618 / 100,366 / 104,041 N and friction 23,114 N.
 
 Not yet: a comparison with CAESAR II or another stiffness program for these supports (needs a run from the owner).
+
+The table above was rebuilt on 2026-11-29 with the pipe joined (next section).
+
+#### Pipe continuity: check and Run joins (owner-approved 2026-11-29)
+
+**Why.** The owner named continuity the weakest link. The Run's routes are built per branch with exact ports, so on 1885S it cut the pipe into 12 pieces with 24 open ends and treated every branch boundary and every tee as a free pipe end (37 overhang transfers in OPE), while Check Topology said "Done".
+
+**Check (preflight).** `src/workspace/routes/continuity-model.js` gives every pipe end the Run sees exactly one type, checking the geometry against the model's own branch references (HREF / TREF at HPOS / TPOS): joint, branch-off at its tee or olet, model boundary, closed end (labels only), or a problem: broken pipe, broken joint, gap, branch not at its tee, dead end, piece with no support, or "check" (several ends at one point, conflicting reference, loop). The count must balance or the check fails closed. 1885S: 6 joints, 5 branch-offs, 3 boundaries, 2 closed ends, 2 dead ends (S8810101/B3 end, S8810112/B6 end). Break tests on copies of the sample (a 40 mm joint gap, a broken pipe, a removed reference, a branch 600 mm off its tee, a line with no supports) each give the right problem.
+- Check Topology lists the problems with Show in 3D, Fix and Skip (reason required, bound to that point's fingerprint; Restore). 3D Edit labels every point (red / amber skipped / green / grey) and has a "Pipe continuity" panel.
+- The Run itself refuses while a problem is open (`CONTINUITY_NOT_CLEAR`), not only the button.
+- Topo fix: gaps get "Fix in 3D" (both ends selected for Bridge gap / Merge nodes); gaps of 6 mm or less with agreeing references get Auto-fix, a certified MOVE_NODE draft of one end onto the other (a node merge was refused by certification at an angled instrument). Commit stays with the user.
+
+**Run joins (results change).** The Run solves the joined routes: routes meeting at a confirmed joint are one piece (1885S: 12 -> 6), and each branch-off is held by its header at the tee or olet (two-way virtual support at the branch end, its reaction a point load on the header; branches worked before their header). Derived from the sealed inputs only; the execution record keeps the continuity hash and counts. Totals, coverage and equilibrium are unchanged; overhang transfers 37 -> 21, branch transfers 2 -> 5, lift-off releases 1 -> 0. A joint joined by the Run gives the same reactions (within 0.01 N) as the same pipe drawn as one branch (`tests/e2e-1885s-continuity-joint-equivalence.test.mjs`). Before -> after for every support: [docs/continuity-before-after-1885s.md](docs/continuity-before-after-1885s.md) (sample Line List), e.g. PS-12059 OPE 8,234 -> 3,168 N, PS-12231 1,960 -> 4,703 N, PS-12244 3,756 -> 4,297 N. Owner approved 2026-11-29; `tests/e2e/expected-1885s.mjs` updated (sample: friction 24,073 -> 23,114 N; client Line List: friction 24,565 -> 23,682 N, PS-12248 line stop 4,690 -> 4,674 N, PS-12060 2,405 -> 899 N).
+
+**Not changed:** thermal screening (line stop legs, guides) still works per branch, so a line stop side still ends at a branch boundary (follow-up). The 3D Edit canonical topology (separate pieces, tees not junctions) and the TopoFix 6 mm cap are unchanged. Switch: `src/workspace/routes/continuity-run-joins.js` (on); `node benchmarks/continuity-before-after.mjs` compares both ways.
 
 #### First benchmark results review (2026-11-26)
 
@@ -465,6 +482,7 @@ Run completes for EMPTY / OPE / HYD (87.6 / 100.4 / 104.0 kN). Force and moment 
 - The old right-panel tools are folded and marked "not used by Run".
 - Selecting a support no longer makes the Run stale. That was the cause of "Routine run ready" next to "Results stale".
 - Loads now show in 3D Edit: a Support loads panel, plus "Show loads on 3D" kN labels, which is part of Phase 3.
+- Pipe continuity (2026-11-29): Check Topology shows what the Run uses, problems are fixed or skipped before Run, labels and a panel in 3D Edit, and the Run joins the pipe at confirmed joints (see Phase 1, "Pipe continuity").
 - Still open below: the step-state single source, error guidance, and Line List derivation.
 
 - Make one source compute the step states (counts, NEXT/blocked/done), so the cards, panels and headings agree. Add a test for it.

@@ -209,6 +209,8 @@ export function advancedShellStyles() {
     .load-calc-continuity [data-tone="problem"] { border-color: #b91c1c; background: rgba(185, 28, 28, 0.15); }
     .load-calc-continuity [data-tone="skipped"] { border-color: #a16207; background: rgba(161, 98, 7, 0.15); }
     .load-calc-continuity__note { font-size: 12px; color: #fbbf24 !important; }
+    .load-calc-continuity__run { font-size: 12px; color: #86efac !important; }
+    .load-calc-continuity-used { margin: 0 0 10px; padding: 6px 10px; border: 1px solid #1e3a5f; border-radius: 6px; background: #0b1424; color: #cbd5e1; font-size: 13px; }
     .load-calc-continuity__problems { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
     .load-calc-continuity__problems li { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 6px 10px; align-items: start; padding: 8px 10px; border: 1px solid #1e293b; border-radius: 6px; background: #07101e; }
     .load-calc-continuity__problems li[data-review="SKIPPED"] { opacity: 0.85; }

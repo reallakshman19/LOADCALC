@@ -12,9 +12,11 @@ import {
 } from '../topology-edit/topology-edit-continuity-labels.js';
 import {
   continuityFixWords,
+  continuityRunWords,
   continuitySkipOptions,
   continuitySkipWords,
 } from '../routes/continuity-review-words.js';
+import { continuityRunJoinsEnabled } from '../routes/continuity-run-joins.js';
 import { CONTINUITY_GAP_TYPES } from '../topology-edit/topology-edit-continuity-fix.js';
 
 export const CONTINUITY_LABELS_STORAGE_KEY = 'loadcalc.3dEdit.continuityLabels';
@@ -270,7 +272,7 @@ export function continuityPanelMarkup({
   const rows = [...problems, ...others].map((point) => rowMarkup(point, findings.get(point.pointId), selectedId)).join('');
   return `${controls}
     <p class="continuity-summary" data-continuity-summary>${esc(continuity.summaryText)}</p>
-    <p class="continuity-note" data-continuity-run-joins="false">Today the Run does not join pipe across branches: it treats joints and branch-offs as free pipe ends.</p>
+    <p class="continuity-${continuityRunJoinsEnabled() ? 'run' : 'note'}" data-continuity-run-joins="${continuityRunJoinsEnabled()}">${esc(continuityRunWords(continuityRunJoinsEnabled()))}</p>
     ${rows ? `<ul class="continuity-list">${rows}</ul>` : '<p class="panel-empty">No pipe ends to show.</p>'}
     ${note}`;
 }

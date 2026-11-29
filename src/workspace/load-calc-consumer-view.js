@@ -7,7 +7,10 @@ import {
   TOPOLOGY_EDIT_MAXIMUM_AUTOFIX_GAP_MM,
 } from './topology-edit/topology-edit-gap-autofix-policy.js';
 import { plainStatus, supportDisplayTag } from './engineering-loads/support-load-summary.js';
-import { continuityFixWords, continuitySkipOptions, continuitySkipWords } from './routes/continuity-review-words.js';
+import {
+  continuityFixWords, continuityRunWords, continuitySkipOptions, continuitySkipWords,
+} from './routes/continuity-review-words.js';
+import { continuityRunJoinsEnabled } from './routes/continuity-run-joins.js';
 import { CONTINUITY_GAP_TYPES } from './topology-edit/topology-edit-continuity-fix.js';
 
 export function renderLoadCalcConsumer(documentRef, state) {
@@ -377,7 +380,7 @@ function continuityMarkup(topologyCheck, continuityFindings, skipError) {
     ${head}
     <p>Every pipe end the Run sees, checked against the model's own start and end references. ${open.length ? 'Fix or skip each problem below, then Run.' : 'Nothing blocks the Run.'}</p>
     <div class="load-calc-continuity__chips">${chips}</div>
-    <p class="load-calc-continuity__note" data-continuity-run-joins="false">Today the Run does not join pipe across branches: it treats joints and branch-offs as free pipe ends.</p>
+    <p class="load-calc-continuity__${continuityRunJoinsEnabled() ? 'run' : 'note'}" data-continuity-run-joins="${continuityRunJoinsEnabled()}">${escapeHtml(continuityRunWords(continuityRunJoinsEnabled()))}</p>
     ${continuityFindings.length ? `<ul class="load-calc-continuity__problems">${continuityFindings.map((finding) => continuityProblemMarkup(finding, skipError, pointsById.get(finding.id))).join('')}</ul>` : ''}
     ${others.length ? `<details class="load-calc-continuity__others"><summary>All other points (${others.length}): joints, branch-offs, boundaries, closed ends</summary>
       <ul>${others.map((point) => `<li data-continuity-point="${escapeHtml(point.pointId)}" data-continuity-type="${escapeHtml(point.type)}"><span class="load-calc-continuity__label" data-tone="${point.type === 'JOINT' || point.type === 'BRANCH_OFF' ? 'ok' : 'info'}">${escapeHtml(point.label)}</span> ${escapeHtml(point.text)}</li>`).join('')}</ul>

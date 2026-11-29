@@ -296,6 +296,7 @@
 [data-role="topology-edit-continuity"] .continuity-controls label { display: inline-flex; align-items: center; gap: 4px; }
 [data-role="topology-edit-continuity"] .continuity-summary { margin: 0; color: #cbd5e1; }
 [data-role="topology-edit-continuity"] .continuity-note { margin: 0; color: #fbbf24; }
+[data-role="topology-edit-continuity"] .continuity-run { margin: 0; color: #86efac; }
 [data-role="topology-edit-continuity"] .continuity-message { margin: 0; color: #93c5fd; }
 [data-role="topology-edit-continuity"] .continuity-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; max-height: 340px; overflow: auto; }
 [data-role="topology-edit-continuity"] .continuity-list li { display: grid; gap: 3px; padding: 5px 6px; border: 1px solid #1e293b; border-radius: 5px; }

@@ -96,8 +96,9 @@ export function checkFriction(result, totalN) {
     else liftedOff += 1;
   }
   assert.equal(sliding, COMMON_EXPECTED.slidingSupports);
-  // The lifted-off rest (Option B lift-off, S8811951/B2) carries no load, so no friction.
-  assert.equal(liftedOff, 1);
+  // A lifted-off rest (Option B lift-off) carries no load, so no friction. With
+  // the pipe joined there is none (before the joins: PS-12249, S8811951/B2).
+  assert.equal(liftedOff, COMMON_EXPECTED.liftedOffSupports);
   assert.equal(friction.summary.slidingSiteCount, sliding);
   near(friction.summary.totalDesignFrictionN, total, 1e-6, 'Σ friction');
   near(total, totalN, 0.1, 'total design friction');

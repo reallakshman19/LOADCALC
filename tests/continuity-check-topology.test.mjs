@@ -175,3 +175,19 @@ test('Check Topology page: a "Pipe continuity" section with Show in 3D, Skip and
   assert.match(skippedPane.innerHTML, /data-load-calc-topology-restore="continuity:DEAD_END:/u);
   assert.match(skippedPane.innerHTML, /data-continuity-count="skipped" data-tone="skipped"><strong>1<\/strong> skipped/u);
 });
+
+test('Results line: the continuity this Run used, in plain words', async () => {
+  const { continuityUsedLine } = await import('../src/workspace/routes/continuity-review-words.js');
+  const record = { jointCount: 6, branchOffCount: 5, sourceRouteCount: 12, runRouteCount: 6 };
+  const topologyCheck = {
+    continuity: { counts: { MODEL_BOUNDARY: 3 } },
+    findings: [
+      { reviewCategory: 'CONTINUITY', reviewDisposition: 'SKIPPED' },
+      { reviewCategory: 'CONTINUITY', reviewDisposition: 'SKIPPED' },
+      { reviewCategory: 'TOPOLOGY', reviewDisposition: 'SKIPPED' },
+    ],
+  };
+  assert.equal(continuityUsedLine(record, topologyCheck),
+    'Continuity used by this Run: 6 joints joined, 5 branch-offs carried to the header (12 pipe pieces solved as 6); 3 model boundaries and 2 skipped points are free pipe ends.');
+  assert.match(continuityUsedLine(null, topologyCheck), /did not join pipe across branches/u);
+});

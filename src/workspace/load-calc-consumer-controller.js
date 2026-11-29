@@ -48,8 +48,15 @@ import {
 } from './support-sites/support-restraint-review-view.js';
 import { TOPOLOGY_EVENTS } from './topology-events.js';
 import { CONTINUITY_GATE_CODES } from './routes/continuity-run-gate.js';
+import { continuityUsedLine } from './routes/continuity-review-words.js';
 
 const CONTINUITY_GATE_CODE_SET = new Set(Object.values(CONTINUITY_GATE_CODES));
+
+function escapeText(value) {
+  return String(value ?? '').replace(/[&<>"]/g, (character) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;',
+  })[character]);
+}
 
 const EMPIRICAL_SCENARIO_VIEW_TABS = new Set([
   'overview', 'restraints', 'load-cases', 'methods', 'results', 'evidence', 'model-3d',
@@ -552,6 +559,8 @@ export class LoadCalcConsumerController {
       );
       // Owner rule: results that rest on sample assumptions say so on the page.
       if (engineeringModelStore.getDistribution()) {
+        // Which pipe continuity the Run used (joints, branch-offs, free ends).
+        pane.insertAdjacentHTML('afterbegin', `<p class="load-calc-continuity-used" data-continuity-used="${currentCommonInputExecution?.continuity ? 'JOINED' : 'NOT_JOINED'}">${escapeText(continuityUsedLine(currentCommonInputExecution?.continuity ?? null, this.topologyCheck))}</p>`);
         pane.insertAdjacentHTML('afterbegin', sampleAssumptionNoticeMarkup(sampleAssumptionItems({
           acceptedRecords: nonFeaEnrichmentStore.getSnapshot().acceptedRecords,
           profile: projectDataStore.getProfile(),

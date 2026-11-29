@@ -1,8 +1,8 @@
-// The Run with continuity joins ON (Part B): pipe joined at confirmed joints,
-// branch-offs carried to their header. Per-support values change and wait
-// for the owner's approval (benchmarks/continuity-before-after.mjs); this
-// checks what must hold whatever the values: same weight, all of it on
-// supports, equilibrium, and the routes the Run solved.
+// The Run with continuity joins ON (Part B, the default since the owner's
+// approval on 2026-11-29): pipe joined at confirmed joints, branch-offs
+// carried to their header. The golden per-support values are in
+// e2e/expected-1885s.mjs; this checks what must hold whatever the values:
+// same weight, all of it on supports, equilibrium, and the routes the Run solved.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { setContinuityRunJoins } from '../src/workspace/routes/continuity-run-joins.js';
