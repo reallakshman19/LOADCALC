@@ -87,3 +87,18 @@ test('1885S route B2 matches the independent continuous beam within 1 %', () => 
     else near(r(result, i) / expected, 1, 0.01, `support ${i}`);
   });
 });
+
+test('a two-way support (branch end held at its tee) is never released: it takes the pull-down', () => {
+  const loads = [{ chainageMm: 500, forceN: 3200 }];
+  const supports = [
+    { siteId: 'S0', chainageMm: 0 },
+    { siteId: 'S1', chainageMm: 1000 },
+    { siteId: 'S2', chainageMm: 2000, twoWay: true },
+  ];
+  const held = solveContinuousSpan({ supports, loads });
+  assert.deepEqual(held.releasedSiteIds, [], 'the tee holds the pipe down');
+  near(r(held, 0), 1300, 1e-9, 'left');
+  near(r(held, 1), 2200, 1e-9, 'middle');
+  near(r(held, 2), -300, 1e-9, 'the tee takes -300 N');
+  assert.equal(held.status, 'RESOLVED');
+});

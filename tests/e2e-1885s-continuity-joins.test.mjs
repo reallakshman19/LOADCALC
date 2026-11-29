@@ -41,3 +41,15 @@ test('Joins on: fewer free pipe ends, so fewer overhang transfers than today (37
     .filter((row) => row.code === 'OVERHANG_CANTILEVER_TRANSFER').length;
   assert.ok(overhangs < 37, `overhang transfers ${overhangs}`);
 });
+
+test('Joins on: each of the 5 branch-offs passes its end reaction to its header at the tee or olet', () => {
+  for (const loadCaseId of ['EMPTY', 'OPE', 'HYD']) {
+    const transfers = caseOf(result.distribution, loadCaseId).exceptionLedger
+      .filter((row) => row.code === 'BRANCH_LOAD_TRANSFERRED_TO_HOST');
+    assert.equal(transfers.length, 5, `${loadCaseId} transfers`);
+    assert.ok(transfers.every((row) => String(row.continuityPointId).startsWith('continuity:BRANCH_OFF:')), loadCaseId);
+    assert.ok(transfers.every((row) => row.routeId !== row.hostRouteId), loadCaseId);
+    assert.equal(caseOf(result.distribution, loadCaseId).completenessAudit.branchTransferForceN,
+      transfers.reduce((sum, row) => sum + row.verticalForceN, 0), `${loadCaseId} transfer total`);
+  }
+});

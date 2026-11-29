@@ -309,9 +309,13 @@ function buildExecutionIndex(input, globalBlockers, hasActiveCases, configuratio
         });
       }
     }
-    routeById.set(route.routeId, { chainageByEntityId, supports, branchTransfer: null, toPlanMm: null });
+    routeById.set(route.routeId, { chainageByEntityId, supports, branchTransfers: [], toPlanMm: null });
   });
-  attachBranchTransfers(input.routePartitionModel.routes, routeById, entityById, edgeById);
+  if (Array.isArray(input.continuityBranchOffs)) {
+    attachContinuityBranchTransfers(input.routePartitionModel.routes, routeById, input.continuityBranchOffs);
+  } else {
+    attachBranchTransfers(input.routePartitionModel.routes, routeById, entityById, edgeById);
+  }
   if (configuration.spanModel) {
     input.routePartitionModel.routes.forEach((route) => {
       const entry = routeById.get(route.routeId);
@@ -391,14 +395,83 @@ function attachBranchTransfers(routes, routeById, entityById, edgeById) {
     if (!Number.isFinite(hostChainageMm) || !Number.isFinite(headChainageMm)) continue;
     const virtualSiteId = `branch-connection:${route.routeId}`;
     entry.supports = [{ siteId: virtualSiteId, chainageMm: headChainageMm, virtual: true }];
-    entry.branchTransfer = {
+    entry.branchTransfers = [{
       virtualSiteId,
       hostRouteId: host.routeId,
       hostChainageMm,
       hrefEntityId,
       headChainageMm,
-    };
+      transferEntityId: `BRANCH_TRANSFER:${route.branchId}`,
+    }];
   }
+}
+
+/**
+ * Continuity (joins on): every branch-off the continuity check confirmed is
+ * held by its header at the tee or olet, with or without supports of its own.
+ * The branch end gets a two-way virtual support (a tee takes up and down
+ * load); its reaction is applied to the header at the fitting. A real support
+ * already at that end holds it instead.
+ */
+function attachContinuityBranchTransfers(routes, routeById, branchOffs) {
+  const routeIds = new Set(routes.map((route) => route.routeId));
+  for (const branchOff of branchOffs) {
+    const entry = routeById.get(branchOff.branchRouteId);
+    const hostEntry = routeById.get(branchOff.hostRouteId);
+    if (!Array.isArray(entry?.supports) || !Array.isArray(hostEntry?.supports)
+        || !routeIds.has(branchOff.hostRouteId) || branchOff.hostRouteId === branchOff.branchRouteId
+        || !Number.isFinite(branchOff.branchEndChainageMm) || !Number.isFinite(branchOff.hostChainageMm)) {
+      continue;
+    }
+    if (entry.supports.some((support) => !support.virtual
+        && Math.abs(support.chainageMm - branchOff.branchEndChainageMm) <= 1)) continue;
+    const virtualSiteId = `branch-connection:${branchOff.branchRouteId}@${branchOff.pointId}`;
+    entry.supports = [...entry.supports, {
+      siteId: virtualSiteId,
+      chainageMm: branchOff.branchEndChainageMm,
+      virtual: true,
+      twoWay: true,
+    }].sort((left, right) => left.chainageMm - right.chainageMm);
+    entry.branchTransfers.push({
+      virtualSiteId,
+      hostRouteId: branchOff.hostRouteId,
+      hostChainageMm: branchOff.hostChainageMm,
+      hrefEntityId: branchOff.fittingEntityId,
+      headChainageMm: branchOff.branchEndChainageMm,
+      transferEntityId: `BRANCH_TRANSFER:${virtualSiteId}`,
+      continuityPointId: branchOff.pointId,
+    });
+  }
+}
+
+/**
+ * Routes in working order: every branch before the pipe it hangs from, so a
+ * header is solved once with all its branch loads (and a branch on a branch
+ * passes its load on). Returns null when branches hang from each other in a
+ * loop.
+ */
+function transferOrder(routes, execution) {
+  const branchesOf = new Map(routes.map((route) => [route.routeId, []]));
+  routes.forEach((route) => {
+    (execution.routeById.get(route.routeId)?.branchTransfers || []).forEach((transfer) => {
+      branchesOf.get(transfer.hostRouteId)?.push(route);
+    });
+  });
+  const order = [];
+  const done = new Set();
+  const visiting = new Set();
+  let loop = false;
+  const visit = (route) => {
+    if (done.has(route.routeId) || loop) return;
+    if (visiting.has(route.routeId)) { loop = true; return; }
+    visiting.add(route.routeId);
+    branchesOf.get(route.routeId).forEach(visit);
+    visiting.delete(route.routeId);
+    done.add(route.routeId);
+    order.push(route);
+  };
+  routes.forEach(visit);
+  return loop ? null : order;
 }
 
 // Chainage of the route end nearest the branch head position.
@@ -430,31 +503,21 @@ function calculateCase(caseId, input, globalBlockers, execution) {
   supportLoadPerformanceMetrics.caseEvaluations += 1;
   const state = createCaseState(caseId, globalBlockers);
   if (globalBlockers.length === 0) {
-    const routes = input.routePartitionModel.routes;
-    const isTransfer = (route) => Boolean(execution.routeById.get(route.routeId)?.branchTransfer);
-    if (execution.spanModel) {
-      // Branch routes first, so each host route is solved once with its
-      // branch loads included (a continuous span is not superposable after
-      // lift-off has been decided).
-      const pendingByHost = new Map();
-      const late = [];
-      routes.filter(isTransfer).forEach((route) => {
-        calculateRoute(route, input, state, execution);
-        const pending = releaseBranchTransfer(route, input, state, execution);
-        if (!pending) return;
-        const hostIsBranch = isTransfer(pending.host);
-        if (hostIsBranch) { late.push(pending); return; }
-        pendingByHost.set(pending.host.routeId, [...(pendingByHost.get(pending.host.routeId) || []), pending]);
-      });
-      routes.filter((route) => !isTransfer(route)).forEach((route) => (
-        calculateRoute(route, input, state, execution, pendingByHost.get(route.routeId) || [])
-      ));
-      late.forEach((pending) => recordBranchTransferTributary(pending, state, execution));
+    // Every branch before the pipe it hangs from, so each host route is solved
+    // once with all its branch loads included (a continuous span is not
+    // superposable after lift-off has been decided); the lever rule gives the
+    // same shares in this order.
+    const routes = transferOrder(input.routePartitionModel.routes, execution);
+    if (!routes) {
+      state.blockers.push({ code: 'BRANCH_TRANSFER_LOOP', message: 'Branches hang from each other in a loop; the Run cannot order them.' });
     } else {
-      routes.filter((route) => !isTransfer(route)).forEach((route) => calculateRoute(route, input, state, execution));
-      routes.filter(isTransfer).forEach((route) => {
-        calculateRoute(route, input, state, execution);
-        applyBranchTransfer(route, input, state, execution);
+      const pendingByHost = new Map();
+      routes.forEach((route) => {
+        calculateRoute(route, input, state, execution, pendingByHost.get(route.routeId) || []);
+        (execution.routeById.get(route.routeId)?.branchTransfers || []).forEach((transfer) => {
+          const pending = releaseBranchTransfer(route, transfer, input, state);
+          if (pending) pendingByHost.set(pending.host.routeId, [...(pendingByHost.get(pending.host.routeId) || []), pending]);
+        });
       });
     }
   }
@@ -554,7 +617,7 @@ function calculateRouteContinuousSpan(route, state, routeExecution, items) {
     ? { startMm: toPlanMm(item.chainage.startMm), endMm: toPlanMm(item.chainage.endMm), forceN: item.forceN }
     : { chainageMm: toPlanMm(item.application.chainageMm), forceN: item.forceN }));
   const solved = solveContinuousSpan({
-    supports: supports.map((support) => ({ siteId: support.siteId, chainageMm: support.planMm })),
+    supports: supports.map((support) => ({ siteId: support.siteId, chainageMm: support.planMm, twoWay: support.twoWay === true })),
     loads,
     method: THREE_MOMENT_LIFTOFF_V1,
   });
@@ -603,25 +666,11 @@ function calculateRouteContinuousSpan(route, state, routeExecution, items) {
   return true;
 }
 
-function applyBranchTransfer(route, input, state, execution) {
-  const pending = releaseBranchTransfer(route, input, state, execution);
-  if (pending) recordBranchTransferTributary(pending, state, execution);
-}
-
-// Lever-rule (V2) placement of a released branch load on its host route.
-function recordBranchTransferTributary(pending, state, execution) {
-  const hostSupports = execution.routeById.get(pending.host.routeId).supports;
-  const { entity, chainage, application, mass, forceN } = pending.item;
-  const accounting = allocateSupportPointLoad({ chainageMm: application.chainageMm, forceN, supports: hostSupports });
-  recordContribution(state, pending.host, entity, chainage, application, mass, forceN, accounting);
-}
-
 /**
  * Moves a branch route's virtual-support reaction off the virtual site and
  * returns it as a point load for the host route (null when it is zero).
  */
-function releaseBranchTransfer(route, input, state, execution) {
-  const transfer = execution.routeById.get(route.routeId).branchTransfer;
+function releaseBranchTransfer(route, transfer, input, state) {
   const forceN = state.reactions.get(transfer.virtualSiteId) ?? 0;
   const momentDemandNmm = state.boundaryMomentBySite.get(transfer.virtualSiteId) ?? 0;
   state.reactions.delete(transfer.virtualSiteId);
@@ -636,11 +685,12 @@ function releaseBranchTransfer(route, input, state, execution) {
     hostChainageMm: transfer.hostChainageMm,
     verticalForceN: forceN,
     branchMomentDemandNmm: momentDemandNmm,
+    ...(transfer.continuityPointId ? { continuityPointId: transfer.continuityPointId } : {}),
   });
   if (forceN === 0) return null;
   const host = input.routePartitionModel.routes.find((row) => row.routeId === transfer.hostRouteId);
   const entity = {
-    entityId: `BRANCH_TRANSFER:${route.branchId}`,
+    entityId: transfer.transferEntityId,
     sourceEntityId: null,
     jsonPointer: null,
     componentReference: transfer.hrefEntityId,

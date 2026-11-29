@@ -24,7 +24,9 @@ const METHODS = new Set([LEVER_OVERHANG_MOMENT_V1, THREE_MOMENT_LIFTOFF_V1]);
 
 /**
  * @param {object} input
- * @param {{siteId: string, chainageMm: number}[]} input.supports vertical supports on the route
+ * @param {{siteId: string, chainageMm: number, twoWay?: boolean}[]} input.supports vertical
+ *   supports on the route; a twoWay one (a branch end held by its header at a
+ *   tee) takes up and down load and is never released
  * @param {({chainageMm: number, forceN: number} | {startMm: number, endMm: number, forceN: number})[]} input.loads
  * @param {string} [input.method] THREE_MOMENT_LIFTOFF_V1 (default) or LEVER_OVERHANG_MOMENT_V1
  * @param {boolean} [input.liftOff] release supports that would pull down (default true; three-moment only)
@@ -52,6 +54,7 @@ export function solveContinuousSpan(input = {}) {
     const activeIndexes = indexesOf(active);
     let worst = -1;
     solved.reactions.forEach((value, k) => {
+      if (stations[activeIndexes[k]].twoWay) return;
       if (value < -toleranceN && (worst < 0 || value < solved.reactions[worst])) worst = k;
     });
     if (worst >= 0 && activeIndexes.length > 1) {
@@ -243,7 +246,7 @@ function groupStations(supports, toleranceMm) {
   const rows = supports.map((row, index) => {
     if (typeof row?.siteId !== 'string' || !row.siteId) throw new TypeError(`supports[${index}].siteId is required.`);
     if (!Number.isFinite(row.chainageMm)) throw new TypeError(`supports[${index}].chainageMm must be finite.`);
-    return { siteId: row.siteId, chainageMm: row.chainageMm };
+    return { siteId: row.siteId, chainageMm: row.chainageMm, twoWay: row.twoWay === true };
   }).sort((left, right) => left.chainageMm - right.chainageMm || (left.siteId < right.siteId ? -1 : 1));
   const stations = [];
   for (const row of rows) {
@@ -251,8 +254,9 @@ function groupStations(supports, toleranceMm) {
     if (last && row.chainageMm - last.firstChainageMm <= toleranceMm) {
       last.siteIds.push(row.siteId);
       last.chainageMm = (last.chainageMm * (last.siteIds.length - 1) + row.chainageMm) / last.siteIds.length;
+      last.twoWay = last.twoWay || row.twoWay;
     } else {
-      stations.push({ chainageMm: row.chainageMm, firstChainageMm: row.chainageMm, siteIds: [row.siteId] });
+      stations.push({ chainageMm: row.chainageMm, firstChainageMm: row.chainageMm, siteIds: [row.siteId], twoWay: row.twoWay });
     }
   }
   return stations;
