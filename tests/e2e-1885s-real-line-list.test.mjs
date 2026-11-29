@@ -66,9 +66,12 @@ test('1885S real Line List: line stop thermal push (SCREENING), upper bounds ope
     assert.ok(row.lowerN >= friction.get(row.siteId) - 1e-6, `${row.tags[0]} lower ≥ friction`);
     assert.equal(row.upperN, null, `${row.tags[0]} upper open`);
   }
-  const ps12060 = lineStopThermal.rows.find((row) => row.tags.includes('PS-12060'));
-  const finding = ps12060.findings.find((row) => row.code === 'SHORT_LEG_TO_LINE_END');
-  near(finding.forceIfLineEndFixedN / 1000, expected.ps12060FindingKN, 0.1, 'PS-12060 if line end fixed, kN');
+  // Two sites are tagged PS-12034; the finding is on the one on S8810112/B6.
+  const finding = lineStopThermal.rows
+    .filter((row) => row.tags.includes('PS-12034'))
+    .flatMap((row) => row.findings)
+    .find((row) => row.code === 'SHORT_LEG_TO_LINE_END');
+  near(finding.forceIfLineEndFixedN / 1000, expected.ps12034FindingKN, 0.1, 'PS-12034 if line end fixed, kN');
 });
 
 test('1885S real Line List: Results pane shows the current values and labels', { skip }, () => {

@@ -23,7 +23,9 @@ export const SAMPLE_EXPECTED = Object.freeze({
     'PS-12268': [2500.7, 2530.1, 2939.3],
   },
   frictionTotalN: 23113.8,
-  lineStopDesignN: { 'PS-12248': 4464, 'PS-12060': 950 },
+  // PS-12166 takes PS-12156 across the straight reducer joint (line stops
+  // follow the joined pipe, owner-approved 2026-11-29).
+  lineStopDesignN: { 'PS-12248': 4464, 'PS-12060': 950, 'PS-12166': 168 },
 });
 
 export const REAL_EXPECTED = Object.freeze({
@@ -41,9 +43,13 @@ export const REAL_EXPECTED = Object.freeze({
   insulationN: 13802.5,
   operatingC: 309,
   frictionTotalN: 23682.2,
-  lineStopDesignN: { 'PS-12248': 4674, 'PS-12060': 899, 'PS-12240': 1415 },
-  guideBoundsN: { 'PS-12268': [2144.4, 8577.8], 'PS-12242': [496.0, 1984.1], 'PS-12248': [3.0, 152.6] },
-  lineStopThermal: { bounded: 0, lineEndUnknown: 9, findings: 7, ps12060FindingKN: 738.7 },
+  lineStopDesignN: { 'PS-12248': 4674, 'PS-12060': 899, 'PS-12240': 1415, 'PS-12166': 169 },
+  // Guides and thermal push follow the joined pipe and the continuity line
+  // ends (owner-approved 2026-11-29): PS-12248 and PS-12169 now see the elbow
+  // past a joint; only 4 stops still run to an unknown line end and one
+  // "if the line end is fixed" finding is left (PS-12034 on S8810112/B6).
+  guideBoundsN: { 'PS-12268': [2144.4, 8577.8], 'PS-12242': [496.0, 1984.1], 'PS-12248': [93.8, 375.2], 'PS-12169': [580.5, 2322.0] },
+  lineStopThermal: { bounded: 0, lineEndUnknown: 4, findings: 1, ps12034FindingKN: 114.0 },
 });
 
 // Shared by both runs: model, supports and the vertical exception ledger.

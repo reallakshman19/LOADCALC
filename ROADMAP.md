@@ -397,22 +397,22 @@ Every support site, client Line List (insulation, densities, T2 = 309 °C), Opti
 
 | # | Support | Line | Branch | Type | EMPTY | OPE | HYD | Friction μ·N_OPE | Line stop axial, friction | Line stop with push, lower – upper | Guide lateral, lower – upper |
 | ---: | --- | --- | --- | --- | ---: | ---: | ---: | ---: | ---: | --- | --- |
-| 1 | PS-12060 | S8810101 | B1 | R+G+LS | 8,603 | 8,705 | 10,125 | — | 899 | 899 – open; FINDING: 739 kN if the line end is fixed | 0 – 0 |
+| 1 | PS-12060 | S8810101 | B1 | R+G+LS | 8,603 | 8,705 | 10,125 | — | 899 | 899 – open | 0 – 0 |
 | 2 | PS-12059 | S8810101 | B1 | R | 2,930 | 2,996 | 3,913 | 899 |  |  |  |
 | 3 | =1006649732/51465 | S8810101 | B3 | NONE | 0 | 0 | 0 | — |  |  |  |
 | 4 | =1006649732/51478 | S8810101 | B4 | R | 1,501 | 1,501 | 1,502 | 450 |  |  |  |
 | 5 | PS-12171 | S8810101 | B6 | R | 4,598 | 4,654 | 5,440 | 1,396 |  |  |  |
-| 6 | PS-12166 | S8810101 | B7 | R+LS | 7,239 | 7,325 | 8,529 | 2,198 | 0 | 0 – open; FINDING: 11,589 kN if the line end is fixed (= fully blocked growth) |  |
-| 7 | PS-12034 | S8810103 | B1 | R+LS | 5,429 | 5,489 | 6,333 | 1,647 | 902 | 902 – open; FINDING: 378 kN if the line end is fixed |  |
+| 6 | PS-12166 | S8810101 | B7 | R+LS | 7,239 | 7,325 | 8,529 | 2,198 | 169 | 169 – open |  |
+| 7 | PS-12034 | S8810103 | B1 | R+LS | 5,429 | 5,489 | 6,333 | 1,647 | 902 | 902 – open |  |
 | 8 | PS-12228 | S8810103 | B1 | R | 2,953 | 3,006 | 3,753 | 902 |  |  |  |
-| 9 | PS-12243 | S8810111 | B1 | R+LS | 2,292 | 2,327 | 2,816 | 698 | 0 | 0 – open |  |
+| 9 | PS-12243 | S8810111 | B1 | R+LS | 2,292 | 2,327 | 2,816 | 698 | 0 | 107 – open |  |
 | 10 | =1006649732/51422 | S8810111 | B1 | NONE | 0 | 0 | 0 | — |  |  |  |
 | 11 | PS-12263 | S8810111 | B1 | R | 2,183 | 2,210 | 2,596 | 663 |  |  |  |
 | 12 | PS-12242 | S8810111 | B1 | R+G | 2,467 | 2,506 | 3,047 | 752 |  |  | 496 – 1,984 |
 | 13 | PS-12240 | S8810111 | B1 | R+LS | 3,319 | 3,370 | 4,073 | 1,011 | 1,415 | 1,415 – open |  |
 | 14 | PS-12061 | S8810111 | B1 | R | 2,613 | 2,652 | 3,198 | 796 |  |  |  |
 | 15 | PS-12170 | S8810111 | B2 | R | 4,031 | 4,090 | 4,922 | 1,227 |  |  |  |
-| 16 | PS-12169 | S8810111 | B2 | R+G+LS | 4,031 | 4,093 | 4,951 | — | 1,227 | 1,227 – open | 0 – 0 |
+| 16 | PS-12169 | S8810111 | B2 | R+G+LS | 4,031 | 4,093 | 4,951 | — | 1,227 | 1,227 – open | 580 – 2,322 |
 | 17 | PS-12165 | S8810111 | B2 | R | 2,220 | 2,254 | 2,727 | 676 |  |  |  |
 | 18 | PS-12297 | S8810111 | B2 | R | 210 | 212 | 236 | 63 |  |  |  |
 | 19 | PS-12156 | S8810111 | B2 | R | 559 | 564 | 633 | 169 |  |  |  |
@@ -423,13 +423,13 @@ Every support site, client Line List (insulation, densities, T2 = 309 °C), Opti
 | 24 | PS-12246 | S8811951 | B2 | R | 2,450 | 2,465 | 2,665 | 739 |  |  |  |
 | 25 | PS-12247 | S8811951 | B2 | R | 8,552 | 8,573 | 8,863 | 2,572 |  |  |  |
 | 26 | =1006649732/51254 | S8811951 | B2 | NONE | 0 | 0 | 0 | — |  |  |  |
-| 27 | PS-12248 | S8811951 | B2 | R+G+LS | 4,465 | 4,488 | 4,806 | — | 4,674 | 4,674 – open; FINDING: 4,725 kN if the line end is fixed (= fully blocked growth) | 3 – 153 |
+| 27 | PS-12248 | S8811951 | B2 | R+G+LS | 4,465 | 4,488 | 4,806 | — | 4,674 | 5,372 – open | 94 – 375 |
 | 28 | PS-12249 | S8811951 | B2 | R | 1,216 | 1,222 | 1,306 | 367 |  |  |  |
 | 29 | PS-12250 | S8811951 | B2 | R | 3,654 | 3,659 | 3,721 | 1,098 |  |  |  |
 | 30 | PS-12231 | S8811951 | B7 | R+LS | 4,984 | 5,009 | 5,354 | 1,503 | 415 | 1,972 – open |  |
 | 31 | PS-12311 | S8811951 | B7 | R | 1,358 | 1,382 | 1,719 | 415 |  |  |  |
 | 32 | PS-12321 | S8811951 | B7 | R | 2,329 | 2,362 | 2,819 | 709 |  |  |  |
-| 33 | PS-12295 | S8811951 | B7 | R+LS | 2,789 | 2,830 | 3,401 | 849 | 709 | 2,626 – open; FINDING: 6 kN if the line end is fixed |  |
+| 33 | PS-12295 | S8811951 | B7 | R+LS | 2,789 | 2,830 | 3,401 | 849 | 709 | 2,626 – open |  |
 | 34 | PS-12267 | S8811951 | B7 | R | 1,118 | 1,140 | 1,449 | 342 |  |  |  |
 | 35 | PS-12268 | S8811951 | B7 | R+G+LS | 2,875 | 2,905 | 3,314 | — | 342 | 1,900 – open | 2,144 – 8,578 |
 | 36 | =1006649732/51378 | S8811951 | B7 | NONE | 0 | 0 | 0 | — |  |  |  |
@@ -456,7 +456,9 @@ The table above was rebuilt on 2026-11-29 with the pipe joined (next section).
 
 **Run joins (results change).** The Run solves the joined routes: routes meeting at a confirmed joint are one piece (1885S: 12 -> 6), and each branch-off is held by its header at the tee or olet (two-way virtual support at the branch end, its reaction a point load on the header; branches worked before their header). Derived from the sealed inputs only; the execution record keeps the continuity hash and counts. Totals, coverage and equilibrium are unchanged; overhang transfers 37 -> 21, branch transfers 2 -> 5, lift-off releases 1 -> 0. A joint joined by the Run gives the same reactions (within 0.01 N) as the same pipe drawn as one branch (`tests/e2e-1885s-continuity-joint-equivalence.test.mjs`). Before -> after for every support: [docs/continuity-before-after-1885s.md](docs/continuity-before-after-1885s.md) (sample Line List), e.g. PS-12059 OPE 8,234 -> 3,168 N, PS-12231 1,960 -> 4,703 N, PS-12244 3,756 -> 4,297 N. Owner approved 2026-11-29; `tests/e2e/expected-1885s.mjs` updated (sample: friction 24,073 -> 23,114 N; client Line List: friction 24,565 -> 23,682 N, PS-12248 line stop 4,690 -> 4,674 N, PS-12060 2,405 -> 899 N).
 
-**Not changed:** thermal screening (line stop legs, guides) still works per branch, so a line stop side still ends at a branch boundary (follow-up). The 3D Edit canonical topology (separate pieces, tees not junctions) and the TopoFix 6 mm cap are unchanged. Switch: `src/workspace/routes/continuity-run-joins.js` (on); `node benchmarks/continuity-before-after.mjs` compares both ways.
+**Line stops, guides and thermal push follow the joined pipe (owner-approved 2026-11-29).** Friction, line stops, guides and the thermal push are built on the same joined routes; each route leg keeps the line of its own pieces (temperature, material). The continuity check also names what is at each route end (FREE: blind, cap, plug, instrument, valve; NOZZLE; BOUNDARY; BRANCH_OFF; DEAD_END): a side that runs to a free end grows freely (no push), a run past an elbow that ends free is held only by its rests, and the other ends stay "unknown" with the end named. 1885S, client Line List ([docs/continuity-horizontal-before-after-1885s.md](docs/continuity-horizontal-before-after-1885s.md)): line stop axial friction unchanged except PS-12166 0 -> 169 N (PS-12156 across a straight reducer joint; the other joints sit at direction changes, where an axial run ends anyway); "line end unknown" 9 -> 4 stops; "if the line end is fixed" findings 7 -> 1 (PS-12034 on S8810112/B6, 114 kN; the PS-12060 739 kN finding assumed the line ended at a branch boundary); PS-12248 with push 4,674 -> 5,372 N lower; guide PS-12169 0 -> 580–2,322 N, PS-12248 3–153 -> 94–375 N. No line stop on 1885S runs to a free end yet. The results table above is rebuilt with these.
+
+**Not changed:** the 3D Edit canonical topology (separate pieces, tees not junctions) and the TopoFix 6 mm cap. Switches: `src/workspace/routes/continuity-run-joins.js` (both on); `node benchmarks/continuity-before-after.mjs` and `node benchmarks/continuity-horizontal-before-after.mjs` compare both ways.
 
 #### First benchmark results review (2026-11-26)
 
