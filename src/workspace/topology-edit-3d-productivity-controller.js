@@ -16,6 +16,8 @@ import {
 import {
   TopologyEditContinuityRuntime,
 } from './viewport-productivity/topology-edit-continuity-runtime.js';
+import { continuityFixNodeIds } from './topology-edit/topology-edit-continuity-fix.js';
+import { focusTopologyEditCanonicalIds } from './viewport-productivity/topology-edit-scene-focus.js';
 import './topology-edit-productivity.css';
 
 /** Adds presentation-only productivity behavior without acquiring topology authority. */
@@ -70,6 +72,44 @@ export class TopologyEdit3DViewController extends AuthoringController {
   /** Load Calc calls this when its topology check (and so pipe continuity) changes. */
   continuityChanged() {
     this.continuityRuntime.continuityChanged();
+  }
+
+  /**
+   * Topo fix for a continuity gap: selects both pipe ends (ready for Bridge
+   * gap / Merge nodes). When the gap is 6 mm or less and the references agree
+   * it also joins them as one undoable, certified draft command: the end on
+   * the longer part moves exactly onto the other end (MOVE_NODE), the way the
+   * model draws its real joints. Commit stays with the user.
+   * @returns {{ status: 'JOINED'|'SELECTED'|'REJECTED'|'NOT_FOUND', message: string }}
+   */
+  prepareContinuityFix(point) {
+    const found = continuityFixNodeIds(this.session?.currentTopology?.(), point);
+    if (!found.ok) return { status: 'NOT_FOUND', message: found.reason };
+    this.selection = { nodeIds: [found.anchorNodeId, found.moveNodeId], edgeId: null };
+    focusTopologyEditCanonicalIds({
+      groups: this.viewportBackend?.groups,
+      camera: this.viewportBackend?.activeCamera,
+      canonicalIds: [...found.nodeIds],
+    });
+    this.updateActionButtons();
+    if (point.fix !== 'AUTO_JOIN') {
+      return { status: 'SELECTED', message: 'Both pipe ends are selected. Use Bridge gap (adds a pipe) or Merge nodes in Commands, check the draft, then Commit.' };
+    }
+    let transition;
+    try {
+      this.cancelAutofix?.(true);
+      transition = this.session.execute('MOVE_NODE', { nodeId: found.moveNodeId, position: { ...found.anchorPosition } });
+    } catch (error) {
+      transition = { disposition: 'FAILED', reason: error instanceof Error ? error.message : String(error) };
+    }
+    if (transition?.disposition !== 'ACCEPTED') {
+      this.setStatus(`Topo fix rejected: ${transition?.reason || 'the move did not certify'}.`);
+      return { status: 'REJECTED', message: `Topo fix could not join them (${transition?.reason || 'not certified'}). Both ends stay selected: fix them by hand.` };
+    }
+    this.reconcileSelectionAfterTransition(transition);
+    this.refreshView(this.session.currentTopology());
+    this.setStatus('Topo fix: one pipe end moved onto the other (draft). Check it, then Commit draft.');
+    return { status: 'JOINED', message: 'Topo fix moved one pipe end onto the other in the 3D draft. Check it, then Commit draft to update the model.' };
   }
 
   async mountTableAdapter() {

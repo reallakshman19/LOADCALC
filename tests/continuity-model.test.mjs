@@ -78,7 +78,7 @@ test('A 40 mm gap where the model says the branches join: one "Gap 40 mm" proble
 test(`A gap of ${CONTINUITY_AUTO_FIX_GAP_MM} mm or less with agreeing references can use the certified TopoFix merge`, () => {
   assert.equal(CONTINUITY_AUTO_FIX_GAP_MM, TOPOLOGY_EDIT_MAXIMUM_AUTOFIX_GAP_MM, 'same cap as TopoFix');
   const model = check(twoBranchLine({ gapMm: 4 }), twoBranchSites);
-  assert.equal(only(model, 'BROKEN_JOINT')[0].fix, 'AUTO_MERGE');
+  assert.equal(only(model, 'BROKEN_JOINT')[0].fix, 'AUTO_JOIN');
 });
 
 test('Ends that meet while a reference names something else: a "Check" problem, not a joint', () => {

@@ -15,6 +15,7 @@ import {
   continuitySkipOptions,
   continuitySkipWords,
 } from '../routes/continuity-review-words.js';
+import { CONTINUITY_GAP_TYPES } from '../topology-edit/topology-edit-continuity-fix.js';
 
 export const CONTINUITY_LABELS_STORAGE_KEY = 'loadcalc.3dEdit.continuityLabels';
 const PANEL_KIND = 'continuity';
@@ -165,6 +166,14 @@ export class TopologyEditContinuityRuntime {
       this.select(showId);
       return;
     }
+    const fixId = target?.closest?.('[data-continuity-topofix]')?.dataset?.continuityTopofix;
+    if (fixId) {
+      const point = (this.snapshot?.continuity?.points || []).find((row) => row.pointId === fixId);
+      const result = point ? this.controller.prepareContinuityFix?.(point) : null;
+      this.message = result?.message || 'This problem is no longer current.';
+      this.select(fixId);
+      return;
+    }
     const skipId = target?.closest?.('[data-continuity-skip]')?.dataset?.continuitySkip;
     if (skipId) {
       const row = target.closest('[data-continuity-row]');
@@ -270,7 +279,10 @@ function rowMarkup(point, finding, selectedId) {
   const skipped = finding?.reviewDisposition === 'SKIPPED';
   const tone = point.problem ? (skipped ? 'skipped' : 'problem') : (['JOINT', 'BRANCH_OFF'].includes(point.type) ? 'ok' : 'info');
   const show = point.entityIds?.length ? `<button type="button" data-continuity-show="${esc(point.pointId)}">Show</button>` : '';
-  let actions = show;
+  const topoFix = point.problem && !skipped && CONTINUITY_GAP_TYPES.has(point.type) && point.ends?.length === 2
+    ? `<button type="button" data-continuity-topofix="${esc(point.pointId)}" title="Select both pipe ends${point.fix === 'AUTO_JOIN' ? ' and join them as a draft' : ''}">${point.fix === 'AUTO_JOIN' ? 'Auto-fix (draft)' : 'Fix in 3D'}</button>`
+    : '';
+  let actions = show + topoFix;
   if (point.problem && finding) {
     actions += skipped
       ? `<small>Skipped: ${esc(continuitySkipWords(finding.skipReason))}</small>

@@ -92,6 +92,7 @@ export class LoadCalcConsumerController {
     this.renderRevision = 0;
     this.topologyEdit3DController = null;
     this.pending3dInvestigationEntityId = null;
+    this.pendingContinuityFixId = null;
     this.pendingCertifiedTopologyAutofix = false;
     this.topologyGapAutofixToleranceMm = TOPOLOGY_EDIT_DEFAULT_AUTOFIX_GAP_MM;
     this.topologyPolicyFeedback = '';
@@ -373,6 +374,15 @@ export class LoadCalcConsumerController {
   handleClick(event) {
     const supportEntityId = event.target.closest('[data-load-support-entity-id]')?.dataset.loadSupportEntityId;
     if (supportEntityId) { this.eventBus.publish(EVENT_TOPICS.VIEWPORT_SELECTION_REQUESTED, { entityId: supportEntityId, source: 'load-table' }); return; }
+    // Topo fix for a continuity gap: open 3D Edit and select / merge both pipe ends.
+    const continuityFixId = event.target.closest('[data-load-calc-continuity-fix]')?.dataset.loadCalcContinuityFix;
+    if (continuityFixId) {
+      this.pendingContinuityFixId = continuityFixId;
+      this.pending3dInvestigationEntityId = null;
+      this.activeTab = '3d';
+      this.render();
+      return;
+    }
     const investigationEntityId = event.target.closest('[data-non-fea-investigation-entity-id]')?.dataset.nonFeaInvestigationEntityId;
     if (investigationEntityId) {
       this.pending3dInvestigationEntityId = investigationEntityId;
@@ -688,6 +698,15 @@ export class LoadCalcConsumerController {
             if (focus && focus.status !== 'FOCUSED') {
               this.message = `3D investigation target ${entityId} is not available in the current governed render projection.`;
             }
+          }
+          const fixId = this.pendingContinuityFixId;
+          this.pendingContinuityFixId = null;
+          if (fixId) {
+            const point = (this.topologyCheck?.continuity?.points || []).find((row) => row.pointId === fixId);
+            const result = point ? this.topologyEdit3DController.prepareContinuityFix?.(point) : null;
+            this.message = result?.message || 'That continuity problem is no longer current.';
+            const output = this.rootElement.querySelector('[data-engineering-load-status]');
+            if (output) output.textContent = this.message;
           }
           if (this.pendingCertifiedTopologyAutofix) {
             this.pendingCertifiedTopologyAutofix = false;

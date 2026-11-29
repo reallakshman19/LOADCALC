@@ -122,6 +122,35 @@ test('A continuity check that cannot run is a system blocker that cannot be skip
   assert.throws(() => topologyEditFindingReviewStore.skipFinding(snapshot, failed.id, 'ACCEPTED_FOR_CURRENT_CALCULATION', now()));
 });
 
+test('Check Topology page: a gap gets "Fix in 3D", or "Auto-fix in 3D (draft)" at 6 mm or less', () => {
+  const ready = { status: 'READY', summary: { physicalLocationCount: 2, routeCount: 2 }, blockers: [] };
+  const pane = (gapMm) => {
+    const data = {
+      datasetId: `continuity-gap-${gapMm}`,
+      entities: [
+        branch('A', { HPOS: P(0), TPOS: P(1000), HREF: '/OUT/1', TREF: 'B' }),
+        branch('B', { HPOS: P(1000 + gapMm), TPOS: P(3000), HREF: 'A', TREF: '/OUT/2' }),
+        part('A-1', 'A', P(0), P(1000)),
+        part('B-1', 'B', P(1000 + gapMm), P(3000)),
+      ],
+    };
+    const routePartitionModel = buildRoutePartitionModel(data, PROFILE);
+    const model = buildContinuityModel({ dataset: data, routePartitionModel, supportSiteModel: { sites: [rest('S1', P(500)), rest('S2', P(2000))] }, profile: PROFILE });
+    const snapshot = evaluateCanonicalTopologyCheck({
+      dataset: data, topologyGraph: { semanticHash: 'graph-1' },
+      canonicalTopology: { nodes: [], edges: [], canonicalTopologyHash: `canon-gap-${gapMm}` },
+      basisKey: null, exactToleranceMm: 6, projectDataProfile: PROFILE,
+      continuity: { state: 'READY', model, error: null },
+    });
+    assert.equal(snapshot.continuity.points.find((row) => row.type === 'BROKEN_JOINT').ends.length, 2);
+    const container = { innerHTML: '' };
+    renderLoadCalcTopologyPane(container, ready, ready, snapshot, '', null);
+    return container.innerHTML;
+  };
+  assert.match(pane(40), /data-load-calc-continuity-fix="continuity:BROKEN_JOINT:[^"]+">Fix in 3D</u);
+  assert.match(pane(4), />Auto-fix in 3D \(draft\)</u);
+});
+
 test('Check Topology page: a "Pipe continuity" section with Show in 3D, Skip and Restore', () => {
   items.clear();
   const ready = { status: 'READY', summary: { physicalLocationCount: 3, routeCount: 2 }, blockers: [] };

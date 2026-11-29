@@ -8,6 +8,7 @@ import {
 } from './topology-edit/topology-edit-gap-autofix-policy.js';
 import { plainStatus, supportDisplayTag } from './engineering-loads/support-load-summary.js';
 import { continuityFixWords, continuitySkipOptions, continuitySkipWords } from './routes/continuity-review-words.js';
+import { CONTINUITY_GAP_TYPES } from './topology-edit/topology-edit-continuity-fix.js';
 
 export function renderLoadCalcConsumer(documentRef, state) {
   const section = documentRef.createElement('section');
@@ -371,24 +372,28 @@ function continuityMarkup(topologyCheck, continuityFindings, skipError) {
     ['skipped', skipped, 'skipped', 'skipped'],
   ].map(([key, value, words, tone]) => `<span class="load-calc-continuity__chip" data-continuity-count="${key}" data-tone="${tone}"><strong>${escapeHtml(value || 0)}</strong> ${escapeHtml(words)}</span>`).join('');
   const others = (continuity.points || []).filter((point) => !point.problem);
+  const pointsById = new Map((continuity.points || []).map((point) => [point.pointId, point]));
   return `<section class="load-calc-continuity" data-topology-review-section="continuity" data-continuity-state="READY" data-continuity-open="${open.length}">
     ${head}
     <p>Every pipe end the Run sees, checked against the model's own start and end references. ${open.length ? 'Fix or skip each problem below, then Run.' : 'Nothing blocks the Run.'}</p>
     <div class="load-calc-continuity__chips">${chips}</div>
     <p class="load-calc-continuity__note" data-continuity-run-joins="false">Today the Run does not join pipe across branches: it treats joints and branch-offs as free pipe ends.</p>
-    ${continuityFindings.length ? `<ul class="load-calc-continuity__problems">${continuityFindings.map((finding) => continuityProblemMarkup(finding, skipError)).join('')}</ul>` : ''}
+    ${continuityFindings.length ? `<ul class="load-calc-continuity__problems">${continuityFindings.map((finding) => continuityProblemMarkup(finding, skipError, pointsById.get(finding.id))).join('')}</ul>` : ''}
     ${others.length ? `<details class="load-calc-continuity__others"><summary>All other points (${others.length}): joints, branch-offs, boundaries, closed ends</summary>
       <ul>${others.map((point) => `<li data-continuity-point="${escapeHtml(point.pointId)}" data-continuity-type="${escapeHtml(point.type)}"><span class="load-calc-continuity__label" data-tone="${point.type === 'JOINT' || point.type === 'BRANCH_OFF' ? 'ok' : 'info'}">${escapeHtml(point.label)}</span> ${escapeHtml(point.text)}</li>`).join('')}</ul>
     </details>` : ''}
   </section>`;
 }
 
-function continuityProblemMarkup(finding, skipError) {
+function continuityProblemMarkup(finding, skipError, point = null) {
   const skippedRow = finding.reviewDisposition === 'SKIPPED';
   const entityId = finding.sourceScope?.entityIds?.[0];
-  const show = entityId
+  const gapFix = !skippedRow && CONTINUITY_GAP_TYPES.has(finding.continuityType) && point?.ends?.length === 2;
+  const show = (entityId
     ? `<button type="button" class="button" data-non-fea-investigation-entity-id="${escapeHtml(entityId)}">Show in 3D</button>`
-    : '';
+    : '') + (gapFix
+    ? `<button type="button" class="button button--primary" data-load-calc-continuity-fix="${escapeHtml(finding.id)}">${finding.continuityFix === 'AUTO_JOIN' ? 'Auto-fix in 3D (draft)' : 'Fix in 3D'}</button>`
+    : '');
   const error = skipError && skipError.findingId === finding.id
     ? `<p class="load-calc-topology-skip-error" role="alert">${escapeHtml(skipError.message)}</p>`
     : '';

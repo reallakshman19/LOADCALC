@@ -223,7 +223,7 @@ function continuityFindingRecords(continuity) {
     disposition: 'BLOCK',
     message: point.text,
     reviewCategory: 'CONTINUITY',
-    userAction: point.fix === 'AUTO_MERGE' ? 'CONTINUITY_AUTO_FIX' : 'CONTINUITY_FIX_IN_3D',
+    userAction: point.fix === 'AUTO_JOIN' ? 'CONTINUITY_AUTO_FIX' : 'CONTINUITY_FIX_IN_3D',
     sourceLabel: point.label,
     nodeIds: [],
     edgeIds: [],
@@ -269,6 +269,13 @@ function continuitySnapshot(continuity) {
       entityIds: [...point.entityIds],
       fix: point.fix,
       fingerprint: point.fingerprint,
+      // The pipe ends (for Topo fix: their nodes in 3D Edit).
+      ends: point.ends.map((end) => ({
+        branchId: end.branchId,
+        side: end.side,
+        positionMm: end.positionMm,
+        entityId: end.endComponent?.entityId ?? null,
+      })),
     })),
   };
 }

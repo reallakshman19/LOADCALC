@@ -798,7 +798,7 @@ function finalizePoint(row) {
     branchEndChainageMm: Number.isFinite(row.branchEndChainageMm) ? row.branchEndChainageMm : null,
     hostChainageMm: Number.isFinite(row.hostChainageMm) ? row.hostChainageMm : null,
     joinBlocked: Boolean(row.joinBlocked),
-    fix: problem ? (autoFixable ? 'AUTO_MERGE' : 'IN_3D') : null,
+    fix: problem ? (autoFixable ? 'AUTO_JOIN' : 'IN_3D') : null,
     fingerprint,
   };
 }
