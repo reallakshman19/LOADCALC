@@ -112,6 +112,27 @@ async function run(lineListPath, warnings) {
 
   // Check Topology (step 2), as the Load Calc controller evaluates it.
   const { evaluateCurrentTopologyCheck } = await import('../../src/workspace/topology-edit/topology-edit-check-runtime.js');
+  const { topologyEditFindingReviewStore } = await import('../../src/workspace/topology-edit/topology-edit-finding-review-store.js');
+  const beforeSkips = evaluateCurrentTopologyCheck();
+
+  // The Run refuses while pipe continuity problems are open.
+  let refusal = null;
+  const stopListening = EventBus.subscribe(ENGINEERING_MODEL_EVENTS.FAILED, (event) => { refusal = event; });
+  const refusedRuntime = engineeringModelController.calculateCurrentCommonInput();
+  stopListening();
+  // TEST ASSUMPTION (not an owner decision): the open continuity problems are
+  // skipped as a user would, with a reason, so the Run can go on.
+  const continuitySkips = beforeSkips.blockingFindings
+    .filter((finding) => finding.reviewCategory === 'CONTINUITY')
+    .map((finding) => {
+      topologyEditFindingReviewStore.skipFinding(beforeSkips, finding.id, 'ACCEPTED_FOR_CURRENT_CALCULATION', new Date().toISOString());
+      return finding.kind;
+    });
+  const continuityGate = {
+    refusedBeforeSkips: { ran: Boolean(refusedRuntime), code: refusal?.code ?? null, openCount: refusal?.continuityOpenCount ?? null },
+    skipped: continuitySkips,
+  };
+
   const topologyCheckSnapshot = evaluateCurrentTopologyCheck();
   const topologyCheck = {
     state: topologyCheckSnapshot.state,
@@ -121,8 +142,9 @@ async function run(lineListPath, warnings) {
     projectDataClassified: topologyCheckSnapshot.projectDataClassifiedSupports
       .map((row) => `${row.tag} ${row.type}`),
     continuity: topologyCheckSnapshot.continuity?.summaryText ?? null,
-    continuityProblems: topologyCheckSnapshot.blockingFindings
+    continuityOpen: topologyCheckSnapshot.blockingFindings
       .filter((finding) => finding.reviewCategory === 'CONTINUITY').map((finding) => finding.kind),
+    skipped: topologyCheckSnapshot.skippedIssueCount,
   };
 
   // 6. Run, through the same controller method as the Run button.
@@ -167,7 +189,7 @@ async function run(lineListPath, warnings) {
 
   return {
     dataset, profile, lineRows, distribution, runtime, horizontal, restraintTable,
-    supportSiteModel, routePartitionModel, paneHtml, warnings, sampleAssumptions, afterScreensOpen, topologyCheck,
+    supportSiteModel, routePartitionModel, paneHtml, warnings, sampleAssumptions, afterScreensOpen, topologyCheck, continuityGate,
     inputs: {
       proposals: loaded.proposals,
       fittingClearWinners: loaded.fittingClearWinners,

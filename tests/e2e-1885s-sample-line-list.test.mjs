@@ -55,13 +55,23 @@ test('1885S sample: Results pane shows the current values and labels', () => {
 test('1885S sample: Check Topology takes the support type Project Data gives 51465', () => {
   // =1006649732/51465 has no type in the source; Project Data sets it to NONE,
   // so it is not left as an open review. The pipe continuity check finds the
-  // sample's 2 flanged ends with nothing attached: the user fixes or skips them.
+  // sample's 2 flanged ends with nothing attached; the test skips them as a
+  // user would (a test assumption), so nothing is left open.
   assert.deepEqual(result.topologyCheck, {
-    state: 'BLOCKED', blocking: 2, openReview: 0, openReviewKinds: [],
+    state: 'REVIEW_REQUIRED', blocking: 0, openReview: 0, openReviewKinds: [],
     projectDataClassified: ['=1006649732/51465 NONE'],
     continuity: '6 joints, 5 branch-offs, 3 model boundaries, 2 closed ends; 2 to fix or skip.',
-    continuityProblems: ['CONTINUITY_DEAD_END', 'CONTINUITY_DEAD_END'],
+    continuityOpen: [],
+    skipped: 2,
   });
+});
+
+test('1885S sample: the Run refuses while pipe continuity problems are open, and runs once they are skipped', () => {
+  assert.deepEqual(result.continuityGate, {
+    refusedBeforeSkips: { ran: false, code: 'CONTINUITY_NOT_CLEAR', openCount: 2 },
+    skipped: ['CONTINUITY_DEAD_END', 'CONTINUITY_DEAD_END'],
+  });
+  assert.equal(result.distribution.freshness.status, 'CURRENT');
 });
 
 test('1885S sample: opening Calculation Defaults after the Run keeps the Run current', () => {

@@ -43,7 +43,22 @@ export function renderLoadCalcConsumer(documentRef, state) {
   });
 
   const inputGate = runInputGate(state);
-  if (!scenarioReady && routineAttemptAvailable && inputGate.blocked && typeof section?.querySelector === 'function') {
+  const pipeGate = continuityGate(state);
+  if (!scenarioReady && pipeGate.blocked && typeof section?.querySelector === 'function') {
+    // Open pipe continuity problems: Run opens Check Topology instead.
+    const button = section.querySelector('[data-load-calc-run]');
+    if (button) {
+      button.disabled = false;
+      button.removeAttribute?.('disabled');
+      button.removeAttribute?.('data-load-calc-run');
+      button.setAttribute?.('data-goto-tab', 'topology');
+      button.setAttribute?.('data-run-blocked-by-continuity', String(pipeGate.openCount));
+      button.title = 'Pipe continuity problems are open. Fix or skip each one in Check Topology.';
+      button.textContent = pipeGate.label;
+    }
+    const output = section.querySelector('[data-engineering-load-status]');
+    if (output && !state?.message) output.textContent = pipeGate.sentence;
+  } else if (!scenarioReady && routineAttemptAvailable && inputGate.blocked && typeof section?.querySelector === 'function') {
     // Run would only stop with an internal error: the button opens Input Check.
     const button = section.querySelector('[data-load-calc-run]');
     if (button) {
@@ -117,6 +132,10 @@ export function loadCalcStatusLine(state) {
   const freshness = distribution?.freshness?.status || 'NOT_CALCULATED';
   if (freshness === 'CURRENT' && distribution?.loadCases?.length) {
     return Object.freeze({ status: 'ok', code: 'CURRENT', text: 'Results current ✓' });
+  }
+  const pipeGate = continuityGate(state);
+  if (pipeGate.blocked) {
+    return Object.freeze({ status: 'fail', code: 'BLOCKED_CONTINUITY', text: `Run blocked: ${pipeGate.issues} — open Check Topology` });
   }
   const gate = runInputGate(state);
   if (gate.blocked) {
@@ -264,6 +283,27 @@ export function runInputGate(state) {
     issueCount,
     label: `Blocked: ${issues} — open Input Check`,
     sentence: `Run is blocked: Input Check is not READY (${issues}). Open Input Check (step 6) to see what is missing, fix it, then Run.`,
+  });
+}
+
+/**
+ * Run gate for pipe continuity (the Run itself refuses too; see
+ * routes/continuity-run-gate.js). Open problems are those Check Topology lists
+ * as not fixed and not skipped.
+ */
+export function continuityGate(state) {
+  const readiness = state?.workflowReadiness || {};
+  const open = readiness.topologyContinuityOpenCount || 0;
+  if (readiness.datasetReady !== true || open === 0) {
+    return Object.freeze({ blocked: false, openCount: 0, issues: null, label: null, sentence: null });
+  }
+  const issues = `${open} continuity problem${open === 1 ? '' : 's'}`;
+  return Object.freeze({
+    blocked: true,
+    openCount: open,
+    issues,
+    label: `Blocked: ${issues} — open Check Topology`,
+    sentence: `Run is blocked: ${open} pipe continuity problem${open === 1 ? ' is' : 's are'} open. Open Check Topology (step 2) and fix or skip each one, then Run.`,
   });
 }
 
@@ -512,13 +552,19 @@ function normalizeEnrichmentStatus(workflow, state) {
 
 function normalizeOneClickRunStatus(workflow, state) {
   if (state?.empiricalScenarioState?.calculationEligible === true) return;
-  if (!isRoutineRunAttemptAvailable(state)) return;
   if (state?.workflowReadiness?.resultsCurrent === true) return;
   const button = workflow.querySelector(
     'button.empirical-load-calc__workflow-step[data-load-calc-tab="verify"]',
   );
   const status = button?.querySelector('.empirical-load-calc__workflow-status');
   if (!button || !status) return;
+  const pipeGate = continuityGate(state);
+  if (pipeGate.blocked) {
+    button.dataset.stepState = 'blocked';
+    status.textContent = `Blocked: ${pipeGate.openCount}`;
+    return;
+  }
+  if (!isRoutineRunAttemptAvailable(state)) return;
   const active = state?.activeTab === 'verify';
   const inputGate = runInputGate(state);
   if (inputGate.blocked) {

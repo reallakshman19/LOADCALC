@@ -86,6 +86,8 @@ for (const state of [
     { getSnapshot: () => ({ status: 'empty', dataset: null }) },
     legacyConsumer,
     {
+      // Pipe continuity is clear here: this check is about event routing.
+      continuityGate: () => ({ blocked: false }),
       currentCommonInputExecutor() {
         currentExecutions += 1;
         return {
@@ -135,6 +137,7 @@ for (const state of [
       refreshEmpirical() { return {}; },
     },
     {
+      continuityGate: () => ({ blocked: false }),
       currentCommonInputExecutor() {
         const error = new Error('current system execution blocked');
         error.code = 'CURRENT_SYSTEM_BLOCKED';
@@ -353,6 +356,24 @@ assert.doesNotMatch(modelControllerSource,
   'current-system failure path must not retry through legacy calculate');
 assert.doesNotMatch(currentViewSource, /sealCurrentReadyNonFeaCalculationSnapshot|authorizeCurrentNonFeaEmpiricalRun/u,
   'presentation may enable the attempt but must not perform sealing/authorization itself');
+
+// An open pipe continuity problem stops the Run before the current runtime runs.
+{
+  const published = [];
+  let currentExecutions = 0;
+  const controller = new EngineeringModelController(
+    { publish(topic, payload) { published.push({ topic, payload }); }, subscribe() { return () => {}; } },
+    { getSnapshot: () => ({ status: 'empty', dataset: null }) },
+    { executeEmpirical() { return { distribution: null }; }, refreshEmpirical() { return {}; } },
+    {
+      continuityGate: () => ({ blocked: true, code: 'CONTINUITY_NOT_CLEAR', openCount: 2, sentence: 'Run stopped: 2 open.' }),
+      currentCommonInputExecutor() { currentExecutions += 1; return null; },
+    },
+  );
+  assert.equal(controller.calculateCurrentCommonInput(), null);
+  assert.equal(currentExecutions, 0, 'an open continuity problem must stop the Run before execution');
+  assert.equal(published.at(-1).payload.code, 'CONTINUITY_NOT_CLEAR');
+}
 
 console.log(JSON.stringify({
   status: 'PASS',

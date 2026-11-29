@@ -13,6 +13,7 @@ import {
   commonInputConfigurationBasis,
   projectDataTopologyModelBasis,
 } from './engineering-model-basis.js';
+import { continuityRunRefusal, currentContinuityRunGate } from './routes/continuity-run-gate.js';
 
 export { projectDataTopologyModelBasis };
 
@@ -30,7 +31,7 @@ export class EngineeringModelController {
     eventBus,
     workspaceState,
     candidateController = authorizedEnrichmentConsumerController,
-    { currentCommonInputExecutor = executeCurrentCommonInputEmpiricalRun } = {},
+    { currentCommonInputExecutor = executeCurrentCommonInputEmpiricalRun, continuityGate = currentContinuityRunGate } = {},
   ) {
     const isAuthorizedConsumer = candidateController
       && typeof candidateController.executeEmpirical === 'function'
@@ -58,6 +59,7 @@ export class EngineeringModelController {
     this.workspaceState = workspaceState;
     this.authorizedConsumerController = authorizedConsumerController;
     this.currentCommonInputExecutor = currentCommonInputExecutor;
+    this.continuityGate = continuityGate;
     this.unsubscribers = [];
     this.datasetId = '';
     this.datasetVersion = null;
@@ -259,6 +261,9 @@ export class EngineeringModelController {
 
   /** Ordinary product Run path: exactly one #1478 current-system execution. */
   calculateCurrentCommonInput() {
+    // The Run itself refuses while a pipe continuity problem is open.
+    const refusal = continuityRunRefusal(this.continuityGate);
+    if (refusal) { this.eventBus.publish(ENGINEERING_MODEL_EVENTS.FAILED, refusal); return null; }
     try {
       const runtime = this.currentCommonInputExecutor();
       const execution = runtime.supportExecution;

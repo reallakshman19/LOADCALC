@@ -119,6 +119,18 @@ class TopologyEditFindingReviewStore {
     return deepFreeze({ ...material, snapshotHash: semanticHash(material) });
   }
 
+  /**
+   * Fingerprints of the points (pipe continuity) whose latest review is a
+   * Skip, for one dataset. The Run gate reads this; a storage failure throws.
+   */
+  skippedFingerprints(datasetId) {
+    const state = readState(this.#requireStorage());
+    const latest = currentDispositionByFingerprint(state.receipts.filter((receipt) => (
+      receipt.finding?.fingerprint && receipt.datasetId === datasetId
+    )));
+    return new Set([...latest].filter(([, receipt]) => receipt.action === 'SKIP').map(([fingerprint]) => fingerprint));
+  }
+
   createReport(snapshot, generatedAt) {
     if (!snapshot?.findingBasisHash || !snapshot?.basis?.datasetId) {
       throw new TypeError('Topology review report requires a current projected checker snapshot.');

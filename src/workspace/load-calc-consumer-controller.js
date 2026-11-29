@@ -47,6 +47,9 @@ import {
   restraintReviewRows,
 } from './support-sites/support-restraint-review-view.js';
 import { TOPOLOGY_EVENTS } from './topology-events.js';
+import { CONTINUITY_GATE_CODES } from './routes/continuity-run-gate.js';
+
+const CONTINUITY_GATE_CODE_SET = new Set(Object.values(CONTINUITY_GATE_CODES));
 
 const EMPIRICAL_SCENARIO_VIEW_TABS = new Set([
   'overview', 'restraints', 'load-cases', 'methods', 'results', 'evidence', 'model-3d',
@@ -203,6 +206,13 @@ export class LoadCalcConsumerController {
   }
 
   handleFailure(message, code = null) {
+    // A Run stopped by an open pipe continuity problem: Check Topology opens.
+    if (CONTINUITY_GATE_CODE_SET.has(code)) {
+      this.message = message;
+      this.selectTab('topology');
+      this.render();
+      return;
+    }
     // A Run that stops because the inputs are not READY is told in plain words,
     // and Input Check opens, so the user sees what is missing.
     const plain = runInputFailureSentence(code, message);
