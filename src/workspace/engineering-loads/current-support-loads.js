@@ -10,6 +10,8 @@ import { nonFeaCommonInputStore } from '../non-fea-common-input-store.js';
 import { projectDataStore } from '../project-data/project-data-store.js';
 import { sampleAssumptionItems } from '../sample-project/sample-assumption-notice.js';
 import { buildHorizontalLoadResults } from '../support-sites/horizontal-load-results.js';
+import { currentContinuity } from '../routes/current-continuity.js';
+import { continuityHorizontalJoinsEnabled } from '../routes/continuity-run-joins.js';
 import {
   DEFAULT_LABEL_LOAD_CASE,
   supportLoadLabels,
@@ -21,15 +23,19 @@ let horizontalCache = null;
 
 /** Friction, line stop and guide results for a Run (same inputs as Results). */
 export function currentHorizontalLoads(distribution) {
+  // With the continuity joins on, line stops and guides follow the joined
+  // pipe (the same routes the vertical Run solves) and its line ends.
+  const continuity = continuityHorizontalJoinsEnabled() ? currentContinuity().model : null;
   const inputs = {
     distribution,
     profile: projectDataStore.getProfile(),
     supportSiteModel: engineeringModelStore.getSupportSiteModel(),
-    routePartitionModel: engineeringModelStore.getRoutePartitionModel(),
+    routePartitionModel: continuity?.joinedRoutePartitionModel ?? engineeringModelStore.getRoutePartitionModel(),
     lineRows: masterDataController.getMasterData()?.lineList?.normalizedRows || [],
     commonInputSnapshot: nonFeaCommonInputStore.getSnapshot(),
+    lineEnds: continuity?.lineEnds ?? null,
   };
-  const key = [inputs.distribution, inputs.profile, inputs.supportSiteModel, inputs.routePartitionModel, inputs.lineRows, inputs.commonInputSnapshot];
+  const key = [inputs.distribution, inputs.profile, inputs.supportSiteModel, inputs.routePartitionModel, inputs.lineRows, inputs.commonInputSnapshot, inputs.lineEnds];
   if (horizontalCache && horizontalCache.key.every((value, index) => value === key[index])) return horizontalCache.value;
   const value = buildHorizontalLoadResults(inputs);
   horizontalCache = { key, value };

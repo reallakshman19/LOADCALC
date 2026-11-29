@@ -108,6 +108,7 @@ export function buildContinuityModel({ dataset, routePartitionModel, supportSite
     fittingType: point.fittingType,
   }));
   const counts = countByType(finalPoints);
+  const lineEnds = routeLineEnds(joined, finalPoints, context);
   const material = {
     schema: CONTINUITY_MODEL_SCHEMA,
     datasetId: dataset.datasetId ?? null,
@@ -118,6 +119,7 @@ export function buildContinuityModel({ dataset, routePartitionModel, supportSite
     points: finalPoints,
     joints,
     branchOffs,
+    lineEnds,
     joinedRouteIds: joined.routes.map((route) => route.routeId),
   };
   const model = {
@@ -321,7 +323,11 @@ function classifyEnd(end, ends, context) {
     return point(T.CLOSED_END, [end], { text: `${capitalized(branchWords(end))} is closed by ${withArticle(componentWord(firstOf(end, CLOSURE_TYPES)))}.` });
   }
   if (end.components.some((row) => FITTED_TYPES.has(row.entityType))) {
-    return point(T.CLOSED_END, [end], { text: `${capitalized(branchWords(end))} is ${withArticle(componentWord(firstOf(end, FITTED_TYPES)))}.` });
+    const fitted = firstOf(end, FITTED_TYPES);
+    if (fitted?.entityType === 'NOZZ') {
+      return point(T.CLOSED_END, [end], { labelOverride: 'Nozzle', text: `${capitalized(branchWords(end))} is a nozzle: it connects to equipment.` });
+    }
+    return point(T.CLOSED_END, [end], { text: `${capitalized(branchWords(end))} is ${withArticle(componentWord(fitted))}.` });
   }
   const radiusMm = Math.max(GAP_SEARCH_MIN_MM, GAP_SEARCH_BORE_FACTOR * (end.boreMm || 0));
   const nearest = nearestOtherPipe(end, ends, context, radiusMm);
@@ -700,6 +706,45 @@ function placeOnJoinedRoutes(points, joined, context) {
   });
 }
 
+/**
+ * What is at each end of each joined route (START = chainage 0, END = its
+ * length), for the thermal checks: a FREE end (blind, cap, plug, instrument,
+ * valve), a NOZZLE, a model BOUNDARY, a BRANCH_OFF (held by its header), a
+ * DEAD_END, or UNKNOWN. Joints are inside a joined route, so never its ends.
+ */
+function routeLineEnds(joined, finalPoints, context) {
+  const toleranceMm = Math.max(context.toleranceMm, 0.01);
+  const lookup = { ...context, toleranceMm };
+  const result = {};
+  joined.routes.forEach((route) => {
+    const members = new Set(route.memberRouteIds || [route.routeId]);
+    const total = Number(route.totalLengthMm);
+    const ends = { START: null, END: null };
+    finalPoints.forEach((point) => {
+      if (point.type === T.JOINT && !point.joinBlocked) return;
+      point.ends.forEach((end) => {
+        if (!members.has(end.routeId)) return;
+        const chainage = endChainage(route, end.positionMm, lookup);
+        if (!Number.isFinite(chainage) || !Number.isFinite(total)) return;
+        const side = Math.abs(chainage) <= Math.abs(total - chainage) ? 'START' : 'END';
+        ends[side] = lineEndOf(point, end);
+      });
+    });
+    result[route.routeId] = ends;
+  });
+  return result;
+}
+
+function lineEndOf(point, end) {
+  const entityType = stringValue(end.endComponent?.entityType).toUpperCase() || null;
+  let kind = 'UNKNOWN';
+  if (point.type === T.MODEL_BOUNDARY) kind = 'BOUNDARY';
+  else if (point.type === T.BRANCH_OFF) kind = 'BRANCH_OFF';
+  else if (point.type === T.DEAD_END) kind = 'DEAD_END';
+  else if (point.type === T.CLOSED_END) kind = entityType === 'NOZZ' ? 'NOZZLE' : 'FREE';
+  return { pointId: point.pointId, type: point.type, kind, label: point.label, text: point.text, entityType };
+}
+
 function endChainage(route, position, context) {
   for (const row of route.entityChainages) {
     const edge = context.edgeById.get(row.entityId);
@@ -804,6 +849,7 @@ function finalizePoint(row) {
 }
 
 function labelFor(row) {
+  if (row.labelOverride) return row.labelOverride;
   const gap = Number.isFinite(row.distanceMm) ? ` ${mm(row.distanceMm)}` : '';
   switch (row.type) {
     case T.JOINT: return 'Joined';

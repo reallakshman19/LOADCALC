@@ -14,3 +14,18 @@ export function setContinuityRunJoins(value) {
   enabled = value === true;
   return enabled;
 }
+
+// Whether friction, line stops, guides and thermal push follow the joined
+// pipe too (a line stop's side runs on across a joint) and use the
+// continuity check's line ends (a free end gives no push). OFF until the
+// owner approves the new numbers (benchmarks/continuity-horizontal-before-after.mjs).
+let horizontalEnabled = false;
+
+export function continuityHorizontalJoinsEnabled() {
+  return horizontalEnabled;
+}
+
+export function setContinuityHorizontalJoins(value) {
+  horizontalEnabled = value === true;
+  return horizontalEnabled;
+}

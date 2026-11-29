@@ -267,3 +267,32 @@ test('Same input, same model (deterministic)', () => {
   const b = check(teeBranch(), teeSites);
   assert.equal(a.semanticHash, b.semanticHash);
 });
+
+test('Line ends for the thermal checks: boundary, branch-off, free (blind) and nozzle; joints are never ends', async () => {
+  const { buildRouteLegs } = await import('../src/workspace/routes/route-legs.js');
+  const joined = check(twoBranchLine(), twoBranchSites);
+  const [route] = joined.joinedRoutePartitionModel.routes;
+  assert.deepEqual(Object.values(joined.lineEnds[route.routeId]).map((end) => end.kind).sort(), ['BOUNDARY', 'BOUNDARY']);
+  const tee = check(teeBranch(), teeSites);
+  assert.deepEqual(Object.values(tee.lineEnds['route:K:1']).map((end) => end.kind).sort(), ['BOUNDARY', 'BRANCH_OFF']);
+  const ends = (type) => check([
+    branch('A', { head: P(0), tail: P(1100), href: '/OUT/1' }),
+    part('A-1', 'A', P(0), P(1000)),
+    part('A-F', 'A', P(1000), P(1100), 'FLAN'),
+    part('A-X', 'A', P(1100), P(1100), type),
+  ], [rest('S1', P(500))]);
+  const blind = ends('FBLI');
+  assert.equal(Object.values(blind.lineEnds['route:A:1']).find((end) => end.type === 'CLOSED_END').kind, 'FREE');
+  const nozzle = ends('NOZZ');
+  const nozzleEnd = Object.values(nozzle.lineEnds['route:A:1']).find((end) => end.type === 'CLOSED_END');
+  assert.equal(nozzleEnd.kind, 'NOZZLE', 'a nozzle is not a free end for thermal growth');
+  assert.equal(nozzleEnd.label, 'Nozzle');
+  // A joined route through two lines: each leg keeps its own line.
+  const twoLines = twoBranchLine().map((entity) => (entity.branchId === 'B' ? { ...entity, lineKey: 'L2' } : entity));
+  const model = check(twoLines, twoBranchSites);
+  const legs = buildRouteLegs({ routePartitionModel: model.joinedRoutePartitionModel, profile: PROFILE });
+  assert.equal(legs.legs.length, 1, 'straight through the joint: one leg');
+  assert.equal(legs.legs[0].lineKey, 'L1');
+  assert.deepEqual(legs.legs[0].lineKeys, ['L1', 'L2']);
+  assert.deepEqual(legs.axialRuns[0].lineKeys, ['L1', 'L2']);
+});

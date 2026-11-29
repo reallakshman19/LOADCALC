@@ -24,6 +24,7 @@ export function buildHorizontalLoadResults({
   routePartitionModel,
   lineRows = [],
   commonInputSnapshot = null,
+  lineEnds = null,
   warn = (message, error) => console.warn(message, error),
 } = {}) {
   if (!distribution?.loadCases?.length) return null;
@@ -32,7 +33,11 @@ export function buildHorizontalLoadResults({
     const restraintTable = buildSupportRestraintTable({ supportSiteModel, routePartitionModel, profile });
     // Thermal checks use the Line List's operating temperature per line where
     // Project Data does not set that line itself (a view; Project Data unchanged).
-    const modelLines = [...new Set((routePartitionModel?.routes || []).map((route) => route.lineKey).filter(Boolean))];
+    // Lines from every pipe part: a joined route runs through several lines.
+    const modelLines = [...new Set([
+      ...(routePartitionModel?.routes || []).flatMap((route) => route.lineKeys || [route.lineKey]),
+      ...(routePartitionModel?.edges || []).map((edge) => edge.lineKey),
+    ].filter(Boolean))];
     const thermal = withLineListOperatingTemperatures(profile, lineRows, modelLines);
     // Expansion coefficient per line from the approved table (material from
     // the Line List, at the line's operating temperature).
@@ -63,7 +68,7 @@ export function buildHorizontalLoadResults({
     try {
       lineStopThermal = buildSupportLineStopThermal({
         lineStops, restraintTable, routeLegs, frictionLoads: friction, profile: thermal.profile, distribution,
-        pipeSections, expansionByLine: expansion.byLine,
+        pipeSections, expansionByLine: expansion.byLine, lineEnds,
       });
     } catch (error) {
       warn('Line stop thermal push not shown:', error);

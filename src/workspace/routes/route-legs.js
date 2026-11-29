@@ -99,6 +99,7 @@ function axialRunsOf(legs, maxAngleDeg) {
       runId: `${first.legId}:run`,
       routeId: first.routeId,
       lineKey: first.lineKey,
+      lineKeys: [...new Set(members.flatMap((leg) => leg.lineKeys || [leg.lineKey]).filter(Boolean))],
       legIds: members.map((leg) => leg.legId),
       firstLegIndex: first.index,
       lastLegIndex: last.index,
@@ -142,13 +143,17 @@ function routeLegs(route, edgeById, toleranceMm) {
       current.endPointMm = to;
       current.entityIds.push(edge.entityId);
       current.pieces.push({ entityId: edge.entityId, startMm: row.startMm, endMm: row.endMm });
+      if (edge.lineKey && !current.lineKeys.includes(edge.lineKey)) current.lineKeys.push(edge.lineKey);
       continue;
     }
     current = {
       legId: `${route.routeId}:leg:${legs.length + 1}`,
       routeId: route.routeId,
-      branchId: route.branchId,
-      lineKey: route.lineKey,
+      // A joined route runs through several branches and lines: each leg
+      // takes the branch and line of its own first piece.
+      branchId: edge.branchId || route.branchId,
+      lineKey: edge.lineKey || route.lineKey,
+      lineKeys: [edge.lineKey || route.lineKey].filter(Boolean),
       kind: bend ? 'BEND' : 'STRAIGHT',
       startMm: row.startMm,
       endMm: row.endMm,

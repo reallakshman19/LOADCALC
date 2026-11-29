@@ -22,8 +22,11 @@ import { acrossElbow, createThermalBendingContext } from './thermal-bending-cont
 //     is a design finding (SHORT_LEG_TO_LINE_END), not a bound.
 // The stop carries, on each side, friction (ACCURATE, step 4) + push. Like
 // friction, the design value is the larger side.
-// A side that ends at the line end (free end, tee or nozzle) has an unknown
-// end condition: shown, not guessed. A side that ends at another axial stop
+// A side that ends at the line end has an unknown end condition (shown, not
+// guessed), unless the continuity check found a free end there (a blind,
+// cap, plug, instrument or valve with nothing beyond): then it grows freely
+// and gives no push. A nozzle, model boundary, tee or open end stays unknown,
+// named in the note. A side that ends at another axial stop
 // cannot grow: design finding E·A·α·ΔT, never a normal load.
 // A run past the elbow that is not square to the stop's run also takes part
 // of delta along itself; that part is not counted (noted on the side).
@@ -41,9 +44,13 @@ export const SUPPORT_LINE_STOP_THERMAL_SCHEMA = 'support-line-stop-thermal/v1';
  * @param {object[]} [input.pipeSections] sealed input pipe sections per entity
  * @param {Record<string, number>} [input.expansionByLine] approved table alpha per line
  */
-export function buildSupportLineStopThermal({ lineStops, restraintTable, routeLegs, frictionLoads, profile, distribution = null, pipeSections = null, expansionByLine = null } = {}) {
+export function buildSupportLineStopThermal({ lineStops, restraintTable, routeLegs, frictionLoads, profile, distribution = null, pipeSections = null, expansionByLine = null, lineEnds = null } = {}) {
   if (!Array.isArray(lineStops?.rows)) throw new TypeError('lineStops.rows is required.');
-  const context = createThermalBendingContext({ restraintTable, routeLegs, distribution, profile, pipeSections, expansionByLine });
+  const context = {
+    ...createThermalBendingContext({ restraintTable, routeLegs, distribution, profile, pipeSections, expansionByLine }),
+    // What is at each route end, from the continuity check (null: not known).
+    lineEndOf: (routeId, towards) => lineEnds?.[routeId]?.[towards === 'END' ? 'END' : 'START'] ?? null,
+  };
   const siteById = new Map(restraintTable.rows.map((site) => [site.siteId, site]));
   const lateralFriction = new Map((frictionLoads?.rows || []).map((row) => [row.siteId, row.lateralMaxN]));
   const base = {
@@ -93,6 +100,17 @@ export function buildSupportLineStopThermal({ lineStops, restraintTable, routeLe
   });
 }
 
+// Plain words for a side that runs to a line end whose condition is not known.
+function lineEndUnknownNote(lineEnd) {
+  switch (lineEnd?.kind) {
+    case 'BOUNDARY': return 'This side runs to the model boundary (the line continues outside this model): end condition unknown, push not estimated.';
+    case 'NOZZLE': return 'This side runs to a nozzle: if it is fixed the growth is blocked; end condition not known here, push not estimated.';
+    case 'BRANCH_OFF': return 'This side runs to its branch-off at the tee: the header holds it there and moves too; push not estimated.';
+    case 'DEAD_END': return 'This side runs to an open end with nothing attached in the model (see Check Topology): end condition unknown, push not estimated.';
+    default: return 'This side runs to the line end (free end, tee or nozzle): end condition unknown, push not estimated.';
+  }
+}
+
 function sidePush(side, site, run, context, lateralFriction) {
   const base = { towards: side.towards, frictionN: side.frictionN, pushLowerN: null, pushUpperN: null };
   const t = context.thermal;
@@ -122,7 +140,14 @@ function sidePush(side, site, run, context, lateralFriction) {
   const past = acrossElbow(context, run, side.towards);
   if (!past) {
     if (deltaT === 0) return { ...base, status: 'CALCULATED', pushLowerN: 0, pushUpperN: 0, note: 'No growth: operating temperature equals installation.' };
-    return { ...base, status: 'LINE_END_UNKNOWN', note: 'This side runs to the line end (free end, tee or nozzle): end condition unknown, push not estimated.' };
+    const lineEnd = context.lineEndOf(run.routeId, side.towards);
+    if (lineEnd?.kind === 'FREE') {
+      return {
+        ...base, status: 'CALCULATED', basisKind: 'FREE_LINE_END', lineEnd, pushLowerN: 0, pushUpperN: 0,
+        note: `This side runs to a free end (${lineEnd.text}) and grows freely: no push.`,
+      };
+    }
+    return { ...base, status: 'LINE_END_UNKNOWN', lineEnd, note: lineEndUnknownNote(lineEnd) };
   }
   const { nextRun, tangentMm, turnRad, runEndMm, elbowMmOnNext } = past;
   const growLengthMm = Math.abs(runEndMm - site.pipe.chainageMm) + tangentMm;
@@ -189,6 +214,22 @@ function sidePush(side, site, run, context, lateralFriction) {
   const friction = restFriction(Infinity);
   const farEnd = side.towards === 'END' ? 'END' : 'START';
   const farIsLineEnd = !acrossElbow(context, nextRun, farEnd);
+  const farLineEnd = farIsLineEnd ? context.lineEndOf(nextRun.routeId, farEnd) : null;
+  if (farLineEnd?.kind === 'FREE') {
+    // The run past the elbow ends free: it swings sideways and only its rests'
+    // friction holds it, so the friction is also the upper bound.
+    return {
+      ...detail,
+      status: 'CALCULATED',
+      basisKind: 'NO_GUIDE_ON_NEXT_RUN',
+      restFrictionN: friction,
+      pushLowerN: friction,
+      pushUpperN: friction,
+      upperStatus: 'FREE_LINE_END',
+      lineEnd: farLineEnd,
+      note: `No guide past the elbow and that run ends free (${farLineEnd.text}): it swings sideways, held only by its rests' friction.`,
+    };
+  }
   const result = {
     ...detail,
     status: 'CALCULATED',
@@ -197,6 +238,7 @@ function sidePush(side, site, run, context, lateralFriction) {
     pushLowerN: friction,
     pushUpperN: null,
     upperStatus: farIsLineEnd ? 'LINE_END_IF_FIXED_IS_A_FINDING' : 'NEEDS_FOLLOWING_LEGS',
+    ...(farLineEnd ? { lineEnd: farLineEnd } : {}),
     note: farIsLineEnd
       ? 'No guide past the elbow and that run goes to the line end: lower = its rests sliding sideways; if the line end is fixed (nozzle), see the finding.'
       : 'No guide past the elbow and more legs beyond it: lower = its rests sliding sideways; an upper bound needs the flexibility of the following legs (not estimated).',

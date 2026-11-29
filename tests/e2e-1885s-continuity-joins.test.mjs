@@ -5,11 +5,12 @@
 // same weight, all of it on supports, equilibrium, and the routes the Run solved.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { setContinuityRunJoins } from '../src/workspace/routes/continuity-run-joins.js';
+import { setContinuityHorizontalJoins, setContinuityRunJoins } from '../src/workspace/routes/continuity-run-joins.js';
 import { runHeadless1885S, caseOf } from './e2e/headless-1885s-run.mjs';
 import { SAMPLE_EXPECTED } from './e2e/expected-1885s.mjs';
 
 setContinuityRunJoins(true);
+setContinuityHorizontalJoins(true);
 const result = await runHeadless1885S();
 
 test('Joins on: the Run solves 6 joined pieces (6 joints, 5 branch-offs) from the 12 sealed routes', () => {
@@ -52,4 +53,15 @@ test('Joins on: each of the 5 branch-offs passes its end reaction to its header 
     assert.equal(caseOf(result.distribution, loadCaseId).completenessAudit.branchTransferForceN,
       transfers.reduce((sum, row) => sum + row.verticalForceN, 0), `${loadCaseId} transfer total`);
   }
+});
+
+test('Horizontal on: line stops follow the joined pipe; friction is unchanged; PS-12166 takes PS-12156 across the straight joint', () => {
+  const { horizontal, supportSiteModel } = result;
+  assert.ok(Math.abs(horizontal.summary.totalDesignFrictionN - SAMPLE_EXPECTED.frictionTotalN) < 0.5, 'friction per support does not depend on routes');
+  const stop = horizontal.lineStops.rows.find((row) => row.tags.includes('PS-12166'));
+  const neighbour = supportSiteModel.sites.find((site) => site.tags.includes('PS-12156'));
+  const friction = horizontal.rows.find((row) => row.siteId === neighbour.siteId);
+  assert.ok(stop.sides.some((side) => side.supports.some((support) => support.siteId === neighbour.siteId)), 'PS-12156 is on a side of PS-12166');
+  assert.ok(Math.abs(stop.designAxialN - friction.designFrictionN) < 1e-6, 'design = μ·N of PS-12156');
+  assert.ok(stop.designAxialN > 0);
 });

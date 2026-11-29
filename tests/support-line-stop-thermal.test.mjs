@@ -171,3 +171,28 @@ test('no temperature rise: no push', () => {
   assert.equal(end.pushUpperN, 0);
   assert.equal(result.rows[0].upperN, 0);
 });
+
+test('line ends from the continuity check: a free end gives no push; a nozzle stays unknown and is named', () => {
+  const prof = profile();
+  const routeLegs = buildRouteLegs({ routePartitionModel: lBend(), profile: prof });
+  const restraintTable = { rows: [site('STOP', 'R+LS', 'P1', 2000, X_LAT), site('R2', 'R', 'P2', P2_START + 3000, Y_LAT)] };
+  const frictionLoads = { status: 'CALCULATED', loadCaseId: 'OPE', rows: [{ siteId: 'STOP', axialMaxN: 0, lateralMaxN: 0 }, { siteId: 'R2', axialMaxN: 0, lateralMaxN: 150 }] };
+  const lineStops = buildSupportLineStopLoads({ restraintTable, frictionLoads, routeLegs });
+  const thermal = (lineEnds) => buildSupportLineStopThermal({ lineStops, restraintTable, routeLegs, frictionLoads, profile: prof, distribution, lineEnds }).rows[0];
+  const freeEnd = { kind: 'FREE', type: 'CLOSED_END', text: 'The start of branch b1 is closed by a blind flange.' };
+  const stop = thermal({ r1: { START: freeEnd, END: freeEnd } });
+  const start = stop.sides.find((side) => side.towards === 'START');
+  assert.equal(start.status, 'CALCULATED');
+  assert.equal(start.basisKind, 'FREE_LINE_END');
+  assert.equal(start.pushUpperN, 0);
+  const end = stop.sides.find((side) => side.towards === 'END');
+  assert.equal(end.upperStatus, 'FREE_LINE_END', 'the run past the elbow ends free: it swings, held by its rests');
+  close(end.pushUpperN, 150);
+  assert.equal(stop.findings.length, 0, 'no "if the line end is fixed" finding at a free end');
+  assert.equal(stop.status, 'CALCULATED');
+  close(stop.upperN, 150, 1e-6);
+  const nozzle = thermal({ r1: { START: { kind: 'NOZZLE', type: 'CLOSED_END', text: 'nozzle' }, END: null } });
+  assert.equal(nozzle.sides.find((side) => side.towards === 'START').status, 'LINE_END_UNKNOWN');
+  assert.match(nozzle.sides.find((side) => side.towards === 'START').note, /runs to a nozzle/u);
+  assert.equal(nozzle.findings[0].code, 'SHORT_LEG_TO_LINE_END', 'an unknown far end keeps the finding');
+});
