@@ -47,10 +47,16 @@ export const SAMPLE_FITTING_WEIGHTS = Object.freeze([
 
 let used = false;
 
-export async function runHeadless1885S({ lineListPath = SAMPLE_LINE_LIST } = {}) {
+/**
+ * @param {object} [options]
+ * @param {string} [options.lineListPath]
+ * @param {(raw: object[]) => object[]} [options.transformModel] changes the raw
+ *   Sjson.json before it loads (tests that compare a changed model)
+ */
+export async function runHeadless1885S({ lineListPath = SAMPLE_LINE_LIST, transformModel = null } = {}) {
   if (used) throw new Error('runHeadless1885S runs once per process (app stores are singletons).');
   used = true;
-  servePublicFolderToFetch();
+  servePublicFolderToFetch(transformModel);
   // Topology review records live in browser storage; in Node, an in-memory one.
   if (!globalThis.localStorage) globalThis.localStorage = memoryStorage();
   const warnings = [];
@@ -215,14 +221,17 @@ function memoryStorage() {
 
 // The app fetches bundled masters from the site root ('/master-data/...');
 // in Node those paths are read from public/.
-function servePublicFolderToFetch() {
+function servePublicFolderToFetch(transformModel = null) {
   const realFetch = globalThis.fetch;
   globalThis.fetch = async (url, init) => {
     if (typeof url === 'string' && url.startsWith('/')) {
       const path = ROOT + 'public' + decodeURIComponent(url.split('?')[0]);
-      return existsSync(path)
-        ? new Response(readFileSync(path), { status: 200 })
-        : new Response('not found', { status: 404 });
+      if (!existsSync(path)) return new Response('not found', { status: 404 });
+      if (transformModel && path.endsWith('/fixtures/Sjson.json')) {
+        const changed = transformModel(JSON.parse(readFileSync(path, 'utf8')));
+        return new Response(JSON.stringify(changed), { status: 200 });
+      }
+      return new Response(readFileSync(path), { status: 200 });
     }
     return realFetch(url, init);
   };

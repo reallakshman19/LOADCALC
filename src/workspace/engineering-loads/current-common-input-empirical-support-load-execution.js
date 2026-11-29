@@ -24,6 +24,8 @@ import {
   EMPIRICAL_SUPPORT_LOAD_METHODS,
   calculateSupportLoadDistributionFromQualifiedCaseMassesForMethod,
 } from './support-load-distribution-v3.js';
+import { buildContinuityModel } from '../routes/continuity-model.js';
+import { continuityRunJoinsEnabled } from '../routes/continuity-run-joins.js';
 
 export const CURRENT_COMMON_INPUT_EMPIRICAL_SUPPORT_LOAD_EXECUTION_SCHEMA =
   'current-common-input-empirical-support-load-execution/v1';
@@ -107,11 +109,23 @@ export function calculateCurrentCommonInputEmpiricalSupportLoads({
     dataset: executionDataset,
     routePartitionModel,
   });
+  // Continuity (when on): the sealed routes are joined at confirmed joints and
+  // each branch-off is placed on its header. Derived from the sealed inputs
+  // only, so the same seal gives the same routes.
+  const continuity = continuityRunJoinsEnabled()
+    ? buildContinuityModel({
+      dataset: executionDataset,
+      routePartitionModel,
+      supportSiteModel,
+      profile: commonInput.projectDataProfile,
+    })
+    : null;
   const calculationInput = {
     dataset: executionDataset,
     profile: supportCapabilityBinding.profile,
     supportSiteModel,
-    routePartitionModel,
+    routePartitionModel: continuity ? continuity.joinedRoutePartitionModel : routePartitionModel,
+    ...(continuity ? { continuityBranchOffs: continuity.branchOffs } : {}),
     masterData,
   };
   const rawDistribution = calculateSupportLoadDistributionFromQualifiedCaseMassesForMethod(
@@ -157,6 +171,16 @@ export function calculateCurrentCommonInputEmpiricalSupportLoads({
     sourceModelSemanticHash: projection.sourceModelSemanticHash,
     supportSiteModelSemanticHash,
     routePartitionModelSemanticHash,
+    ...(continuity ? {
+      continuity: {
+        schema: continuity.schema,
+        semanticHash: continuity.semanticHash,
+        jointCount: continuity.joints.length,
+        branchOffCount: continuity.branchOffs.length,
+        sourceRouteCount: routePartitionModel.routes.length,
+        runRouteCount: continuity.joinedRoutePartitionModel.routes.length,
+      },
+    } : {}),
     distributionSemanticHash: semanticHash(distribution),
     mappingSummary: massBinding.summary,
     gravityLoadBasis,
