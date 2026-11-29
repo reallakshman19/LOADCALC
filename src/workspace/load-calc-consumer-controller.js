@@ -256,6 +256,7 @@ export class LoadCalcConsumerController {
         masterDataController.getMasterData(),
       );
       this.render();
+      this.topologyEdit3DController?.continuityChanged?.();
     } catch (error) {
       if (revision !== this.topologyCheckRevision) return;
       this.message = error instanceof Error ? error.message : String(error);
@@ -288,7 +289,7 @@ export class LoadCalcConsumerController {
     }
   }
 
-  async recordTopologySkip(findingId, reason) {
+  async recordTopologySkip(findingId, reason, { throwOnError = false } = {}) {
     try {
       const { topologyEditFindingReviewStore } = await import(
         './topology-edit/topology-edit-finding-review-store.js'
@@ -309,10 +310,11 @@ export class LoadCalcConsumerController {
       // failure is also reported inline against that finding.
       this.topologySkipError = { findingId, message };
       this.render();
+      if (throwOnError) throw error;
     }
   }
 
-  async restoreTopologyFinding(findingId) {
+  async restoreTopologyFinding(findingId, { throwOnError = false } = {}) {
     try {
       const { topologyEditFindingReviewStore } = await import(
         './topology-edit/topology-edit-finding-review-store.js'
@@ -327,6 +329,7 @@ export class LoadCalcConsumerController {
     } catch (error) {
       this.message = error instanceof Error ? error.message : String(error);
       this.render();
+      if (throwOnError) throw error;
     }
   }
 
@@ -648,6 +651,12 @@ export class LoadCalcConsumerController {
           resetTopologyEditCleanShell(this.rootElement.ownerDocument);
           const controller = new TopologyEdit3DViewController(this.eventBus);
           this.topologyEdit3DController = controller;
+          // The 3D "Pipe continuity" panel uses this page's check and Skip path.
+          controller.continuitySource = {
+            snapshot: () => this.topologyCheck,
+            skip: (findingId, reason) => this.recordTopologySkip(findingId, reason, { throwOnError: true }),
+            restore: (findingId) => this.restoreTopologyFinding(findingId, { throwOnError: true }),
+          };
           controller.setHighConfidenceGapToleranceMm(
             this.topologyGapAutofixToleranceMm,
           );

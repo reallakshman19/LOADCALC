@@ -277,3 +277,36 @@
 }
 .support-load-labels-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin-bottom: 8px; font-size: 12px; }
 .support-load-labels-controls label { display: inline-flex; align-items: center; gap: 4px; }
+
+/* Pipe continuity on 3D: one label per point; only the labels take clicks. */
+.topology-edit-continuity-labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 6; }
+.topology-edit-continuity-label {
+  position: absolute; left: 0; top: 0; white-space: nowrap; pointer-events: auto; cursor: pointer;
+  font: 600 11px/16px system-ui, sans-serif; color: #e2e8f0;
+  background: rgba(2, 6, 23, 0.85); border: 1px solid #64748b; border-radius: 4px; padding: 0 5px;
+}
+.topology-edit-continuity-label[data-tone="problem"] { border-color: #ef4444; color: #fecaca; background: rgba(69, 10, 10, 0.92); z-index: 2; }
+.topology-edit-continuity-label[data-tone="skipped"] { border-color: #f59e0b; color: #fde68a; background: rgba(42, 26, 5, 0.9); }
+.topology-edit-continuity-label[data-tone="ok"] { border-color: #22c55e; color: #bbf7d0; }
+.topology-edit-continuity-label.is-selected { outline: 2px solid #fbbf24; z-index: 3; }
+
+/* Pipe continuity panel. */
+[data-role="topology-edit-continuity"] { display: grid; gap: 6px; font-size: 12px; }
+[data-role="topology-edit-continuity"] .continuity-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+[data-role="topology-edit-continuity"] .continuity-controls label { display: inline-flex; align-items: center; gap: 4px; }
+[data-role="topology-edit-continuity"] .continuity-summary { margin: 0; color: #cbd5e1; }
+[data-role="topology-edit-continuity"] .continuity-note { margin: 0; color: #fbbf24; }
+[data-role="topology-edit-continuity"] .continuity-message { margin: 0; color: #93c5fd; }
+[data-role="topology-edit-continuity"] .continuity-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 5px; max-height: 340px; overflow: auto; }
+[data-role="topology-edit-continuity"] .continuity-list li { display: grid; gap: 3px; padding: 5px 6px; border: 1px solid #1e293b; border-radius: 5px; }
+[data-role="topology-edit-continuity"] .continuity-list li.is-selected { border-color: #fbbf24; }
+[data-role="topology-edit-continuity"] .continuity-list p { margin: 0; color: #e2e8f0; }
+[data-role="topology-edit-continuity"] .continuity-row__label { justify-self: start; padding: 0 6px; border: 1px solid #64748b; border-radius: 4px; background: transparent; color: #e2e8f0; font-weight: 600; cursor: pointer; }
+[data-role="topology-edit-continuity"] .continuity-row__label[data-tone="problem"] { border-color: #ef4444; color: #fecaca; }
+[data-role="topology-edit-continuity"] .continuity-row__label[data-tone="skipped"] { border-color: #f59e0b; color: #fde68a; }
+[data-role="topology-edit-continuity"] .continuity-row__label[data-tone="ok"] { border-color: #22c55e; color: #bbf7d0; }
+[data-role="topology-edit-continuity"] .continuity-row__fix { color: #94a3b8; }
+[data-role="topology-edit-continuity"] .continuity-row__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+[data-role="topology-edit-continuity"] .continuity-row__actions small { color: #fbbf24; }
+[data-role="topology-edit-continuity"] .continuity-row__actions select { max-width: 100%; }
+.continuity-badge { margin-left: 6px; padding: 0 6px; border-radius: 9px; border: 1px solid #ef4444; color: #fecaca; font-size: 11px; }

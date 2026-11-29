@@ -23,12 +23,12 @@ test('clean shell state clamps inspector width and canonicalizes drawer state', 
   assert.equal(Object.isFrozen(state.openPanels), true);
 });
 
-test('clean shell state defaults to an open 320 px inspector with Support loads open', () => {
+test('clean shell state defaults to an open 320 px inspector with Pipe continuity and Support loads open', () => {
   assert.deepEqual(normalizeTopologyEditCleanShellState(null), {
     schema: 'TopologyEditCleanShellState.v1',
     inspectorOpen: true,
     inspectorWidthPx: 320,
-    openPanels: ['support-loads'],
+    openPanels: ['continuity', 'support-loads'],
   });
 });
 

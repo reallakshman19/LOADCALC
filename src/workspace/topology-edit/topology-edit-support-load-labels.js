@@ -2,11 +2,7 @@
 // over the WebGL canvas at the support's pick point. Presentation only: it
 // reads labels made from the current Run and owns no engineering state.
 import * as THREE from 'three';
-
-const LABEL_HEIGHT_PX = 18;
-const CHAR_WIDTH_PX = 7;
-const LABEL_PADDING_PX = 10;
-const LABEL_OFFSET_Y_PX = 14;
+import { labelTransform, layoutPointLabels, sourceMmToWorld } from './topology-edit-point-labels.js';
 
 /**
  * Support id (3D Edit, e.g. "support:<entityId>") → label. Every support of
@@ -34,32 +30,8 @@ export function labelsBySupportId(labels, supports) {
  * @param {object[]} candidates { siteId, x, y, depth, text, selected }
  * @returns {Set<string>} site ids to show
  */
-export function layoutSupportLoadLabels(candidates, { width = Infinity, height = Infinity } = {}) {
-  const ordered = [...(candidates || [])]
-    .filter((row) => Number.isFinite(row.x) && Number.isFinite(row.y))
-    .sort((a, b) => (Number(Boolean(b.selected)) - Number(Boolean(a.selected))) || (a.depth - b.depth) || String(a.siteId).localeCompare(String(b.siteId)));
-  const placed = [];
-  const shown = new Set();
-  for (const row of ordered) {
-    const box = labelBox(row);
-    const inside = box.right > 0 && box.left < width && box.bottom > 0 && box.top < height;
-    if (!inside && !row.selected) continue;
-    if (!row.selected && placed.some((other) => overlaps(box, other))) continue;
-    placed.push(box);
-    shown.add(row.siteId);
-  }
-  return shown;
-}
-
-function labelBox(row) {
-  const labelWidth = String(row.text || '').length * CHAR_WIDTH_PX + LABEL_PADDING_PX;
-  const left = row.x - labelWidth / 2;
-  const top = row.y - LABEL_OFFSET_Y_PX - LABEL_HEIGHT_PX;
-  return { left, top, right: left + labelWidth, bottom: top + LABEL_HEIGHT_PX };
-}
-
-function overlaps(a, b) {
-  return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+export function layoutSupportLoadLabels(candidates, size = {}) {
+  return layoutPointLabels((candidates || []).map((row) => ({ ...row, id: row.siteId })), size);
 }
 
 /** DOM layer over the 3D canvas. */
@@ -143,7 +115,7 @@ export class TopologyEditSupportLoadLabelLayer {
       node.classList.toggle('is-selected', row.selected);
       node.classList.toggle('is-stale', !row.current);
       // Bottom centre of the label sits just above the support point.
-      node.style.transform = `translate(${Math.round(row.x)}px, ${Math.round(row.y - LABEL_OFFSET_Y_PX)}px) translate(-50%, -100%)`;
+      node.style.transform = labelTransform(row.x, row.y);
     }
     for (const [siteId, node] of this.nodes) {
       if (keep.has(siteId)) continue;
@@ -189,10 +161,9 @@ export function siteAnchors(backend, labelBySupportId) {
   let matchedCount = 0;
   for (const label of labelBySupportId?.values() || []) {
     if (sites.has(label.siteId)) continue;
-    const p = label.positionMm;
     const pick = pickBySite.get(label.siteId) || null;
-    if (group && p && [p.x, p.y, p.z].every(Number.isFinite)) {
-      const point = group.localToWorld(new THREE.Vector3(p.x, p.y, p.z));
+    const point = group ? sourceMmToWorld(backend, label.positionMm) : null;
+    if (point) {
       if (pick && pick.distanceTo(point) <= 1) matchedCount += 1;
       sites.set(label.siteId, { label, point });
     } else if (pick) {

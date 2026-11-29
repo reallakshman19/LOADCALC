@@ -7,6 +7,7 @@ import {
   TOPOLOGY_EDIT_MAXIMUM_AUTOFIX_GAP_MM,
 } from './topology-edit/topology-edit-gap-autofix-policy.js';
 import { plainStatus, supportDisplayTag } from './engineering-loads/support-load-summary.js';
+import { continuityFixWords, continuitySkipOptions, continuitySkipWords } from './routes/continuity-review-words.js';
 
 export function renderLoadCalcConsumer(documentRef, state) {
   const section = documentRef.createElement('section');
@@ -339,26 +340,6 @@ export function isContinuityFinding(finding) {
   return finding?.reviewCategory === 'CONTINUITY' || finding?.kind === 'CONTINUITY_CHECK_FAILED';
 }
 
-const CONTINUITY_SKIP_REASONS = Object.freeze([
-  ['OPEN_END_IS_CORRECT', 'Open end is correct (vent, drain, instrument)'],
-  ['CONNECTS_TO_EQUIPMENT', 'Connects to equipment or a nozzle not in this model'],
-  ['KEEP_AS_SEPARATE_PIECES', 'Keep as separate pieces (no join)'],
-  ['KNOWN_SOURCE_DATA_LIMITATION', 'Known model limitation, checked by an engineer'],
-  ['ACCEPTED_FOR_CURRENT_CALCULATION', 'Accept for this calculation'],
-]);
-const CONTINUITY_SKIP_WORDS = new Map(CONTINUITY_SKIP_REASONS);
-
-const CLOSE_THE_GAP = 'Fix: close the gap in 3D Edit (TopoFix for 6 mm or less, or Connect endpoints), then Commit. Or Skip to keep the pieces apart: the Run treats both sides as free ends.';
-const CONTINUITY_FIX_WORDS = Object.freeze({
-  BROKEN_PIPE: CLOSE_THE_GAP,
-  BROKEN_JOINT: CLOSE_THE_GAP,
-  GAP: CLOSE_THE_GAP,
-  BRANCH_NOT_AT_TEE: 'Fix: put the branch start on its tee in 3D Edit, or correct the model. Or Skip: the Run treats the branch as a separate pipe.',
-  DEAD_END: 'Fix: add what is missing at this end in the source model. Or Skip if the open end is correct: the Run treats it as a free end.',
-  NO_SUPPORT: 'Fix: add a support or connect this piece. Or Skip: the Run does not carry its weight.',
-  CHECK: 'Look at it in 3D. Fix it in the source model, or Skip to keep the pieces apart.',
-});
-
 function continuityCardStatus(continuityFindings, continuity) {
   if (continuity && continuity.state !== 'READY') return 'BLOCKED';
   if (continuityFindings.some((finding) => finding.reviewDisposition !== 'SKIPPED')) return 'BLOCKED';
@@ -412,20 +393,19 @@ function continuityProblemMarkup(finding, skipError) {
     ? `<p class="load-calc-topology-skip-error" role="alert">${escapeHtml(skipError.message)}</p>`
     : '';
   const decision = skippedRow
-    ? `<small data-continuity-skip-reason>Skipped: ${escapeHtml(CONTINUITY_SKIP_WORDS.get(finding.skipReason) || finding.skipReason)}. The Run treats it as a free end.</small>
+    ? `<small data-continuity-skip-reason>Skipped: ${escapeHtml(continuitySkipWords(finding.skipReason))}. The Run treats it as a free end.</small>
        <button type="button" class="button" data-load-calc-topology-restore="${escapeHtml(finding.id)}">Restore</button>`
     : finding.id.startsWith('system:') ? '' : `<div class="load-calc-topology-skip">
       ${error}
       <select data-load-calc-topology-skip-reason aria-label="Reason for skipping this continuity problem">
-        <option value="">Pick a reason first (required)…</option>
-        ${CONTINUITY_SKIP_REASONS.map(([value, words]) => `<option value="${value}">${escapeHtml(words)}</option>`).join('')}
+        ${continuitySkipOptions()}
       </select>
       <button type="button" class="button" data-load-calc-topology-skip="${escapeHtml(finding.id)}">Skip</button>
     </div>`;
   return `<li data-topology-finding-id="${escapeHtml(finding.id)}" data-continuity-type="${escapeHtml(finding.continuityType || '')}" data-review="${skippedRow ? 'SKIPPED' : 'OPEN'}">
     <span class="load-calc-continuity__label" data-tone="${skippedRow ? 'skipped' : 'problem'}">${escapeHtml(finding.sourceLabel || 'Check')}</span>
     <span class="load-calc-continuity__text"><p>${escapeHtml(finding.message)}</p>
-      ${skippedRow ? '' : `<small>${escapeHtml(CONTINUITY_FIX_WORDS[finding.continuityType] || CONTINUITY_FIX_WORDS.CHECK)}</small>`}</span>
+      ${skippedRow ? '' : `<small>${escapeHtml(continuityFixWords(finding.continuityType))}</small>`}</span>
     <span class="load-calc-continuity__actions">${show}${decision}</span>
   </li>`;
 }
