@@ -1,8 +1,26 @@
 # LOADCALC handover
 
-Written 2026-11-26 for the next agent or engineer. Kickoff prompt for a new agent: [docs/new-agent-prompt.md](docs/new-agent-prompt.md). Read this first, then
-[ROADMAP.md](ROADMAP.md) (audit, phases, results tables) and
-[docs/guide-line-stop-load-plan.md](docs/guide-line-stop-load-plan.md).
+Written 2026-11-26 for the next agent or engineer, kept up to date since. **Start with [docs/AGENT-SPEC.md](docs/AGENT-SPEC.md)**, the full current specification (rules, pipeline, methods, tests, numbers, gotchas). Next work: [docs/next-3-phases-plan.md](docs/next-3-phases-plan.md). Kickoff prompt for a new agent: [docs/new-agent-prompt.md](docs/new-agent-prompt.md). Also [ROADMAP.md](ROADMAP.md) (history and results tables) and [docs/guide-line-stop-load-plan.md](docs/guide-line-stop-load-plan.md).
+
+## 0a. Checkpoint 2026-11-30
+
+- **Movement-based friction built:** `support-sites/support-movement-friction.js`, on the Results page and in the 3D Support loads panel. It works per straight run:
+  - Fixed point = the run's line stop, or its friction neutral point when it has none.
+  - Movement u = α·ΔT·(x − x_fixed), labelled ESTIMATE.
+  - Friction μN against u, labelled ACCURATE: 0 at the fixed point, and the balancing part at a neutral support.
+  - Every run balances, and a run's only stop takes exactly the line stop net value.
+  - 1885S client Line List: 13,930 of 15,777 N along the pipe; largest movement 25.9 mm (PS-12263).
+  - No pinned number changed. Details: ROADMAP "Movement-based friction".
+- **3D support markers fixed:** see the 2026-11-29 note below.
+- **Owner, 2026-11-30:**
+  - g-factor loads skipped; do not build them.
+  - Expansion table and line ends: later.
+  - Accuracy check against CAESAR II: agreed, file to come.
+- **Next:** [docs/next-3-phases-plan.md](docs/next-3-phases-plan.md):
+  1. owner inputs in the app (line ends, expansion table, guide capacities);
+  2. accuracy check against a stiffness reference;
+  3. support load schedule export.
+- **Branch / PR:** this work is on branch `movement-friction`, opened as a draft PR. Merge it only on the owner's yes.
 
 ## 0. Checkpoint 2026-11-28 (read this first when resuming)
 
@@ -13,6 +31,7 @@ Written 2026-11-26 for the next agent or engineer. Kickoff prompt for a new agen
 | Vertical loads, Option B three-moment + lift-off (AUTO), pipe joined at confirmed joints, branch-offs on their header (2026-11-29) | ACCURATE | `support-load-distribution-v3.js`, `routes/continuity-model.js` | EMPTY / OPE / HYD 101.4 / 102.5 / 117.8 kN, equilibrium PASSED, coverage 100 % |
 | Restraint table + in-app review (Restraints tab) | data | `support-restraint-table.js`, `support-restraint-review-view.js` | 36 sites: 19 R, 6 R+LS, 1 R+G, 5 R+G+LS, 5 NONE |
 | Design friction μ·N_OPE | ACCURATE | `support-friction-loads.js` | 23,682 N over 26 sliding supports |
+| Movement-based friction: fixed / neutral points (2026-11-30) | ACCURATE (movement mm: ESTIMATE) | `support-movement-friction.js` | 13,930 of 15,777 N along the pipe; max movement 25.9 mm; 2 neutral supports |
 | Legs, axial runs (offsets ≤ 30° joined) | data | `routes/route-legs.js` | only S8811951/B2 joins (two eccentric reducers) |
 | Line stop axial, friction part | ACCURATE | `support-line-stop-loads.js` | largest PS-12248 4,674 N |
 | Line stop thermal push (joined pipe, continuity line ends, 2026-11-29) | SCREENING | `support-line-stop-thermal.js` | lower bounds for all 11; upper bounds open; 4 stops run to an unknown line end; 1 "if line end fixed" finding (PS-12034 ≈ 114 kN) |
@@ -43,7 +62,7 @@ Hand checks in `tests/e2e/checks-1885s.mjs` recompute each result from its input
 - guide lateral capacities (for the too-close-to-elbow flag), only if wanted;
 - a CAESAR II run for the accuracy figure, if available.
 
-**Not built:** wind / seismic g-factor loads (plan step 6); multi-leg flexibility for open upper bounds (would need an owner decision; no whole-system stiffness solve, per the owner); movement-based friction (neutral points).
+**Not built:** multi-leg flexibility for open upper bounds (would need an owner decision; no whole-system stiffness solve, per the owner); across-pipe (lateral) movement friction. Wind / seismic g-factor loads: **skipped by the owner 2026-11-30**. Movement-based friction: built 2026-11-30 (section 0a).
 
 **Pushing:** push only when the owner says yes. If plain `git push` asks for a password, use the signed-in GitHub CLI as the credential helper for that push (`git -c credential.helper= -c "credential.helper=!gh auth git-credential" push origin main`, with the full path to `gh` if it is not on PATH). The repo's local git identity is reallakshman19 (owner decision 2026-11-27).
 
@@ -202,11 +221,12 @@ The repo also registers `EMPIRICAL_RESTRAINT_NETWORK_V1/V2` (guide/line stop the
 
 ## 8. Open questions for the owner
 1. ~~Approve Option B as empirical?~~ Approved 2026-11-26.
-2. Operating temperatures per line. Project Data has `DEFAULT: 21 °C` = installation, so every thermal load would be zero, yet 11 supports are "Directional Anchor … Hot Insulated Pipe".
-3. Real insulation thickness per line (it is 0 mm now).
+2. ~~Operating temperatures per line.~~ From the Line List T2 since 2026-11-27 (309 °C steam lines).
+3. ~~Real insulation thickness per line.~~ From the Line List since 2026-11-27 (0 mm only where it gives none).
 4. Which supports have PTFE slide plates (μ 0.1, versus 0.3 default)? (Blank support types: resolved 2026-11-26.)
-5. Wind/seismic g-factors, if wanted.
-6. A CAESAR II (or other) result for 1885S, to measure the 90 % target for real.
+5. ~~Wind/seismic g-factors, if wanted.~~ Skipped by the owner 2026-11-30.
+6. A CAESAR II (or other) result for 1885S, to measure the 90 % target for real. Owner agreed 2026-11-30; file to come.
+7. The filled expansion table, and what the 4 open line ends are: "later" (owner, 2026-11-30).
 
 ## 9. Gotchas
 - **Agent tooling:**
