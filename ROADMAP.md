@@ -228,7 +228,31 @@ Owner decisions (2026-11-26), stored in Project Data with that evidence:
 
 `src/workspace/support-sites/support-friction-loads.js`: **design friction = μ × N_OPE** at each sliding support, in each horizontal direction the restraint table leaves free (R: along or across the pipe; R+G: along; R+LS: across; R+G+LS: none). It is the most friction can be in any one direction; along and across are alternatives (their vector sum is at most μN). Label ACCURATE (owner decision), so it is only as good as the vertical result and μ. Shown on the Results page in the OPE table (columns Type, Friction, Friction acts). Test: `tests/support-friction-loads.test.mjs`.
 
-Movement-based friction (zero where the pipe does not move) is reported as 0 while every operating temperature equals installation (21 °C now); with real temperatures it needs leg growth and neutral points (steps 2 and 4) and shows as not built.
+Movement-based friction (zero where the pipe does not move): **built 2026-11-30**, next section.
+
+#### Movement-based friction: fixed and neutral points (guide / line stop plan, steps 3–4, 2026-11-30)
+
+`src/workspace/support-sites/support-movement-friction.js`, per straight run (route-legs axial runs, joined pipe):
+- **Fixed point:**
+  - With one line stop (or anchor), the run grows away from it.
+  - With two or more, the parts outside the outer stops grow from their nearest stop, and the pipe between two stops does not slide (the two-stop design finding covers that force).
+  - With no stop, the run grows from its **neutral point**, the friction-weighted median where Σ μN before = Σ μN after. The support there takes only the balancing part, so the run is in equilibrium.
+- **Movement** u = α·ΔT·(x − x_fixed), positive along the run. Label **ESTIMATE**: α is the 1.17×10⁻⁵ material value until the expansion table is filled.
+- **Movement-based friction** = μ·N_OPE against u where the pipe slides, 0 at the fixed point, and the balancing part at a neutral support. Label **ACCURATE**: which supports slide, which way, and the force on the stops follow from where the fixed point is, not from α.
+- **Checks on every run:**
+  - Σ friction + stop forces = 0.
+  - A run's only stop takes |Σ start side − Σ end side|, exactly the line stop table's net value.
+- **Assumptions:**
+  - Each run end is assumed free to slide along the run. A run end at a nozzle, model boundary, tee or open end is named, because a held end would move the fixed point there.
+  - Across-pipe friction from the legs past the elbows bending the run is not given (SCREENING work).
+- **Shown in:** the Results page table "Pipe movement along the pipe and movement-based friction", and the 3D Support loads panel.
+- **1885S, client Line List (309 °C, ΔT 288 °C):**
+  - Every sliding support slides except 2 neutral supports (=1006649732/51478 450 N, PS-12171 1,396 N). Movement-based 13,930 N of 15,777 N design along the pipe.
+  - Largest movement: PS-12263, 25.9 mm (1.17e-5 × 288 × 7,678 mm).
+  - Stop forces match the line stop net values: PS-12248 3,210 N, PS-12240 619 N, PS-12169 488 N.
+- **Sample Line List** (21 °C): no movement, so the movement-based friction is 0.
+- **Tests:** `tests/support-movement-friction.test.mjs` (one stop, neutral support, exactly balanced, two stops, cold line, line ends, blocked support) and `checkMovementFriction` in the end-to-end suite.
+- Design friction (μ·N) and every other number are unchanged.
 
 1885S OPE (browser Run 2026-11-27): 25 sliding supports, total design friction 24,073 N; equilibrium PASSED and coverage 100 % unchanged. Hand checks: PS-12059 R 0.3 × 8,234 = 2,470 N; PS-12242 R+G 751 N along the pipe; PS-12243 R+LS 811 N across; PS-12060 R+G+LS 0 N; lifted-off PS-12249 0 N. μ is the 0.3 default everywhere until PTFE plates are known.
 

@@ -26,6 +26,9 @@ export const SAMPLE_EXPECTED = Object.freeze({
   // PS-12166 takes PS-12156 across the straight reducer joint (line stops
   // follow the joined pipe, owner-approved 2026-11-29).
   lineStopDesignN: { 'PS-12248': 4464, 'PS-12060': 950, 'PS-12166': 168 },
+  // The sample Line List gives no operating temperatures (every line at 21 C
+  // installation): the pipe does not move, so no movement-based friction.
+  movementFriction: { designAxialN: 15340.1, movementBasedN: 0, maxMovementMm: 0, neutralPointRuns: 2 },
 });
 
 export const REAL_EXPECTED = Object.freeze({
@@ -50,6 +53,10 @@ export const REAL_EXPECTED = Object.freeze({
   // "if the line end is fixed" finding is left (PS-12034 on S8810112/B6).
   guideBoundsN: { 'PS-12268': [2144.4, 8577.8], 'PS-12242': [496.0, 1984.1], 'PS-12248': [93.8, 375.2], 'PS-12169': [580.5, 2322.0] },
   lineStopThermal: { bounded: 0, lineEndUnknown: 4, findings: 1, ps12034FindingKN: 114.0 },
+  // Movement-based friction along the pipe (2026-11-30): every support slides
+  // except the 2 neutral supports (=1006649732/51478 450 N, PS-12171 1,396 N);
+  // largest movement PS-12263, 25.9 mm (1.17e-5 x 288 C x 7,678 mm).
+  movementFriction: { designAxialN: 15776.8, movementBasedN: 13930.2, maxMovementMm: 25.87, neutralPointRuns: 2 },
 });
 
 // Shared by both runs: model, supports and the vertical exception ledger.

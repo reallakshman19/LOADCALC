@@ -785,6 +785,7 @@ function caseMarkup(distribution, supportSiteModel, frictionLoads = null) {
     <tbody>${loadCase.supportResults.map(rowMarkup).join('')}</tbody></table>
     ${friction ? lineStopMarkup(frictionLoads.lineStops, acceptedCurrent, frictionLoads.lineStopThermal) : ''}
     ${friction ? guideMarkup(frictionLoads.guides, acceptedCurrent, frictionLoads.temperatureSource) : ''}
+    ${friction ? movementMarkup(frictionLoads.movementFriction, acceptedCurrent) : ''}
     <details class="load-case-details"><summary>Details for checking (${integer(loadCase.exceptionLedger?.length)} notes, ${integer(loadCase.contributionLedger?.length)} load items, ${integer(loadCase.excludedInputs?.length)} excluded)</summary>
       ${completenessMarkup(loadCase.completenessAudit, loadCase.status, current)}
       <details><summary>Notes (exceptions) (${integer(loadCase.exceptionLedger?.length)})</summary><pre>${escapeHtml(JSON.stringify(loadCase.exceptionLedger || [], null, 2))}</pre></details>
@@ -902,6 +903,42 @@ function guideMarkup(guides, accepted, temperatureSource = null) {
     <p class="guide-basis">${escapeHtml(guides.basis)} ${escapeHtml(note)}</p>
     ${temperatureNote}
     <table class="guide-lateral-loads"><thead><tr><th>Guide</th><th>Type</th><th>Lower bound (kN)</th><th>Upper bound (kN)</th><th>Basis</th><th>Too close to elbow?</th></tr></thead>
+    <tbody>${body}</tbody></table>`;
+}
+
+// Pipe movement along each straight run and the friction it gives
+// (support-movement-friction.js): ACCURATE friction, ESTIMATE movement.
+function movementMarkup(movement, accepted) {
+  if (!movement?.rows?.length || !movement.runs) return '';
+  const tagOf = (row) => row.tags?.find((tag) => tag.startsWith('PS-')) || row.tags?.[0] || row.siteId;
+  const rowById = new Map(movement.rows.map((row) => [row.siteId, row]));
+  const runById = new Map(movement.runs.map((run) => [run.runId, run]));
+  const fixedText = (row) => {
+    const run = runById.get(row.runId);
+    if (row.basis === 'BETWEEN_STOPS') return 'between two line stops: does not slide';
+    if (row.basis === 'NEUTRAL_SUPPORT') return 'neutral point of its run (friction balances on both sides)';
+    if (row.basis === 'NO_FRICTION_ON_RUN') return 'no friction on its run';
+    if (row.basis === 'FROM_STOP') return `grows from line stop ${escapeHtml(tagOf(rowById.get(row.fixedSiteId) || { siteId: row.fixedSiteId }))}`;
+    if (row.basis === 'FROM_NEUTRAL_POINT') return `grows from the run's neutral point at ${Math.round(run?.fixedPoint?.chainageMm ?? 0)} mm`;
+    return escapeHtml(plainStatus(row.status));
+  };
+  const moveText = (row) => {
+    if (!Number.isFinite(row.movementMm)) return '—';
+    if (row.movementMm === 0) return '0';
+    return `${Math.abs(row.movementMm).toFixed(1)} ${row.movementMm > 0 ? '→ run end' : '→ run start'}`;
+  };
+  const sliding = movement.rows.filter((row) => row.runId && row.status !== 'AXIAL_STOP');
+  const body = sliding.map((row) => `<tr data-movement-site-id="${escapeHtml(row.siteId)}"><td>${escapeHtml(tagOf(row))}</td><td>${escapeHtml(row.code)}</td><td><small>${fixedText(row)}</small></td><td class="num">${moveText(row)}</td><td class="num">${row.movementBasedFrictionN === null ? escapeHtml(plainStatus(row.status)) : force(row.movementBasedFrictionN, accepted)}</td><td class="num">${force(row.designAxialFrictionN, accepted)}</td></tr>`).join('');
+  const heldEnds = movement.runs.flatMap((run) => run.ends.filter((end) => end.mayBeHeld && run.siteIds.length)
+    .map((end) => `${end.towards === 'START' ? 'start' : 'end'} of the run with ${run.siteIds.map((id) => tagOf(rowById.get(id) || { siteId: id })).join(', ')}: ${end.text || plainStatus(end.kind)}`));
+  const heldNote = heldEnds.length
+    ? `<p class="movement-ends" data-movement-held-ends="${heldEnds.length}"><small>Assumed free to slide, but may be held (a held end moves the fixed point there): ${escapeHtml(heldEnds.join('; '))}.</small></p>`
+    : '';
+  const s = movement.summary || {};
+  return `<h3>Pipe movement along the pipe and movement-based friction (friction ACCURATE, movement ESTIMATE)</h3>
+    <p class="movement-basis" data-movement-status="${escapeHtml(movement.status)}">${escapeHtml(movement.basis)} Movement-based friction ${force(s.totalMovementBasedFrictionN, accepted)} kN of ${force(s.totalDesignAxialFrictionN, accepted)} kN design (along the pipe); largest movement ${Number.isFinite(s.maxMovementMm) ? s.maxMovementMm.toFixed(1) : '—'} mm.</p>
+    ${heldNote}
+    <table class="movement-friction"><thead><tr><th>Support</th><th>Type</th><th>Fixed point</th><th>Moves (mm, ESTIMATE)</th><th>Friction, movement-based (kN)</th><th>Friction, design (kN)</th></tr></thead>
     <tbody>${body}</tbody></table>`;
 }
 

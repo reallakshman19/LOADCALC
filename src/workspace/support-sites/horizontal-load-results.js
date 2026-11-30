@@ -1,6 +1,7 @@
 // Horizontal support loads shown on the Results page, built from a vertical Run:
 // design friction (guide / line stop plan step 3), line stop axial friction
-// (step 4), line stop thermal push and guide lateral bounds (steps 4 and 5).
+// (step 4), line stop thermal push and guide lateral bounds (steps 4 and 5),
+// and movement-based friction (step 3, second half: fixed and neutral points).
 // Pure: every input is passed in, so the app and the end-to-end suite call the
 // same code. A failure in the thermal parts hides only those parts.
 import { projectDataValue } from '../project-data/project-data-contract.js';
@@ -9,6 +10,7 @@ import { buildSupportFrictionLoads } from './support-friction-loads.js';
 import { buildSupportGuideLateralLoads } from './support-guide-lateral-loads.js';
 import { buildSupportLineStopLoads } from './support-line-stop-loads.js';
 import { buildSupportLineStopThermal } from './support-line-stop-thermal.js';
+import { buildSupportMovementFriction } from './support-movement-friction.js';
 import { buildSupportRestraintTable } from './support-restraint-table.js';
 import { withLineListOperatingTemperatures } from './line-list-temperatures.js';
 import { lineExpansionCoefficients } from './thermal-expansion-table.js';
@@ -73,13 +75,22 @@ export function buildHorizontalLoadResults({
     } catch (error) {
       warn('Line stop thermal push not shown:', error);
     }
+    let movementFriction = null;
+    try {
+      movementFriction = buildSupportMovementFriction({
+        restraintTable, routeLegs, frictionLoads: friction, profile: thermal.profile,
+        expansionByLine: expansion.byLine, lineEnds,
+      });
+    } catch (error) {
+      warn('Movement-based friction not shown:', error);
+    }
     const temperatureSource = {
       source: thermal.source,
       appliedByLine: thermal.applied,
       conflicts: thermal.conflicts,
       expansion: { status: expansion.status, lines: expansion.lines },
     };
-    return Object.freeze({ ...friction, lineStops, lineStopThermal, guides, temperatureSource });
+    return Object.freeze({ ...friction, lineStops, lineStopThermal, guides, movementFriction, temperatureSource });
   } catch (error) {
     warn('Friction or line stop loads not shown:', error);
     return friction;

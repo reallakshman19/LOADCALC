@@ -131,6 +131,11 @@ export function supportLoadsMarkup({ entityId = null, summary = null, error = nu
   } else if (summary.friction) {
     parts.push(`<li data-support-loads-part="friction">Friction: none (${esc(summary.friction.acts)}) <em>ACCURATE</em></li>`);
   }
+  const movement = summary.friction?.movement;
+  if (movement) {
+    const moves = movement.movementMm === null ? '' : movement.movementMm === 0 ? ', pipe does not slide here' : `, pipe moves ${Math.abs(movement.movementMm).toFixed(1)} mm along the run <em>ESTIMATE</em>`;
+    parts.push(`<li data-support-loads-part="movement-friction">Movement-based friction: <strong>${esc(formatKn(movement.movementBasedN))}</strong>${moves}</li>`);
+  }
   if (summary.lineStop) {
     const axial = Number.isFinite(summary.lineStop.designAxialN) ? formatKn(summary.lineStop.designAxialN) : summary.lineStop.statusText;
     parts.push(`<li data-support-loads-part="line-stop">Line stop axial, friction part: <strong>${esc(axial)}</strong> <em>ACCURATE</em></li>`);

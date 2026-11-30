@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { hasRealLineList, REAL_LINE_LIST, runHeadless1885S, caseOf } from './e2e/headless-1885s-run.mjs';
 import { REAL_EXPECTED, SAMPLE_ASSUMPTION_NOTICE, SAMPLE_EXPECTED } from './e2e/expected-1885s.mjs';
 import {
-  checkFriction, checkGuides, checkInputs, checkLineStops, checkRestraintTable, checkResultsPane, checkVertical, near,
+  checkFriction, checkGuides, checkInputs, checkLineStops, checkMovementFriction, checkRestraintTable, checkResultsPane, checkVertical, near,
 } from './e2e/checks-1885s.mjs';
 
 const skip = hasRealLineList() ? false : 'client Line List not on this computer (local only, never committed)';
@@ -45,6 +45,13 @@ test('1885S real Line List: design friction μ·N_OPE (ACCURATE)', { skip }, () 
 
 test('1885S real Line List: line stop axial friction (ACCURATE)', { skip }, () => {
   checkLineStops(result, REAL_EXPECTED.lineStopDesignN);
+});
+
+test('1885S real Line List: movement-based friction, fixed and neutral points (ACCURATE; movement ESTIMATE)', { skip }, () => {
+  checkMovementFriction(result, REAL_EXPECTED.movementFriction);
+  // Hand check, PS-12263 on the PS-12240 run: 1.17e-5 x 288 x 7,678 mm = 25.9 mm.
+  const ps12263 = result.horizontal.movementFriction.rows.find((row) => row.tags.includes('PS-12263'));
+  near(ps12263.movementMm, 1.17e-5 * 288 * 7678, 0.05, 'PS-12263 movement, mm');
 });
 
 test('1885S real Line List: guide lateral bounds, guided cantilever (SCREENING)', { skip }, () => {

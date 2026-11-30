@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { runHeadless1885S, SAMPLE_LINE_LIST } from './e2e/headless-1885s-run.mjs';
 import { SAMPLE_ASSUMPTION_NOTICE, SAMPLE_EXPECTED } from './e2e/expected-1885s.mjs';
 import {
-  checkFriction, checkGuides, checkInputs, checkLineStops, checkRestraintTable, checkResultsPane, checkVertical, near,
+  checkFriction, checkGuides, checkInputs, checkLineStops, checkMovementFriction, checkRestraintTable, checkResultsPane, checkVertical, near,
 } from './e2e/checks-1885s.mjs';
 import { supportLoadSummary } from '../src/workspace/engineering-loads/support-load-summary.js';
 
@@ -45,6 +45,12 @@ test('1885S sample: no line temperatures, so guides and thermal push are 0 (SCRE
     near(row.lowerN, byStop.get(row.siteId), 1e-6, `${row.tags[0]} lower = friction`);
     near(row.upperN, byStop.get(row.siteId), 1e-6, `${row.tags[0]} upper = friction`);
   }
+});
+
+test('1885S sample: no line temperatures, so the pipe does not move and movement-based friction is 0', () => {
+  checkMovementFriction(result, SAMPLE_EXPECTED.movementFriction);
+  result.horizontal.movementFriction.rows.filter((row) => row.status === 'CALCULATED')
+    .forEach((row) => assert.equal(row.movementBasedFrictionN, 0, `${row.tags[0]} no movement`));
 });
 
 test('1885S sample: Results pane shows the current values and labels', () => {

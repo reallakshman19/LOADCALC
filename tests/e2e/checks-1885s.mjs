@@ -160,6 +160,48 @@ export function checkGuides(result, boundsN = {}) {
   }
 }
 
+/**
+ * Movement-based friction along the pipe (friction ACCURATE, movement ESTIMATE):
+ *   u = α·ΔT·(x − x_fixed); friction = μ·N_OPE against u where u ≠ 0, 0 at
+ *   the fixed point, the balancing part at a neutral support; each run
+ *   balances (Σ friction + stop forces = 0); a run's only stop takes
+ *   |Σ start-side − Σ end-side|, the line stop table's net value.
+ */
+export function checkMovementFriction(result, expected) {
+  const { movementFriction: movement, lineStops } = result.horizontal;
+  assert.equal(movement.status, 'CALCULATED');
+  assert.equal(movement.label, 'ACCURATE');
+  assert.equal(movement.movementLabel, 'ESTIMATE');
+  const netByStop = new Map(lineStops.rows.map((row) => [row.siteId, row.netAxialN]));
+  const rowById = new Map(movement.rows.map((row) => [row.siteId, row]));
+  for (const run of movement.runs.filter((candidate) => candidate.status === 'CALCULATED')) {
+    near(run.equilibriumResidualN, 0, 1e-6, `${run.runId} Σ along the run`);
+    const strain = run.thermalExpansionPerC * run.deltaTC;
+    for (const siteId of run.siteIds) {
+      const row = rowById.get(siteId);
+      const label = `${tagOf(row)} movement`;
+      assert.ok(row.movementBasedFrictionN <= row.designAxialFrictionN + 1e-9, `${label}: movement-based ≤ design`);
+      if (row.basis === 'FROM_STOP') {
+        const stop = run.fixedPoint.stops.find((candidate) => candidate.siteId === row.fixedSiteId);
+        near(row.movementMm, strain * (row.chainageMm - stop.chainageMm), 1e-9, `${label} u = α·ΔT·(x − x_stop)`);
+        near(row.movementBasedFrictionN, row.movementMm === 0 ? 0 : row.designAxialFrictionN, 1e-9, `${label} = μ·N where it slides`);
+        near(row.frictionAlongAxisN, -Math.sign(row.movementMm) * row.movementBasedFrictionN, 1e-9, `${label} opposes u`);
+      }
+    }
+    // With no growth nothing slides and the stop takes nothing.
+    if (strain === 0) run.stopForces.forEach((stop) => assert.equal(stop.netN, 0, `${tagOf(stop)} no growth`));
+    if (strain !== 0 && run.stopForces.length === 1) {
+      const [stop] = run.stopForces;
+      near(stop.netN, netByStop.get(stop.siteId), 1e-6, `${tagOf(stop)} = line stop net`);
+    }
+  }
+  near(movement.summary.totalDesignAxialFrictionN, expected.designAxialN, 0.1, 'Σ design axial friction');
+  near(movement.summary.totalMovementBasedFrictionN, expected.movementBasedN, 0.1, 'Σ movement-based friction');
+  near(movement.summary.maxMovementMm, expected.maxMovementMm, 0.01, 'largest movement, mm');
+  assert.equal(movement.summary.neutralPointRunCount, expected.neutralPointRuns);
+  assert.equal(movement.summary.notOnRunCount, 0);
+}
+
 /** The Results pane shows what was calculated, current (not HISTORICAL), with its labels. */
 export function checkResultsPane(result) {
   const html = result.paneHtml;
@@ -175,6 +217,9 @@ export function checkResultsPane(result) {
   assert.ok(ope.includes('Line stops: axial load, friction part (ACCURATE)'));
   assert.ok(ope.includes('With thermal push, lower – upper (kN, SCREENING)'));
   assert.ok(ope.includes('Guides: lateral load from thermal growth (SCREENING bounds)'));
+  assert.ok(ope.includes('Pipe movement along the pipe and movement-based friction (friction ACCURATE, movement ESTIMATE)'));
+  const movementRows = friction.movementFriction.rows.filter((row) => row.runId && row.status !== 'AXIAL_STOP');
+  assert.equal((ope.match(/data-movement-site-id=/gu) || []).length, movementRows.length);
   assert.equal((ope.match(/data-line-stop-site-id=/gu) || []).length, COMMON_EXPECTED.lineStops);
   assert.equal((ope.match(/data-guide-site-id=/gu) || []).length, COMMON_EXPECTED.guides);
   for (const row of friction.lineStops.rows) {

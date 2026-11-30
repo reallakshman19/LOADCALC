@@ -136,6 +136,7 @@ function frictionPart(horizontal, siteId) {
   const acts = row.directions?.length
     ? row.directions.map((direction) => (direction === 'AXIAL' ? 'along pipe' : 'across pipe')).join(' or ')
     : 'none (held)';
+  const movement = horizontal.movementFriction?.rows?.find((entry) => entry.siteId === siteId) || null;
   return Object.freeze({
     loadCaseId: horizontal.loadCaseId,
     code: row.code,
@@ -143,6 +144,13 @@ function frictionPart(horizontal, siteId) {
     mu: row.mu,
     acts,
     label: 'ACCURATE',
+    // Along the pipe, from where the run is fixed (movement in mm: ESTIMATE).
+    movement: movement && movement.status === 'CALCULATED' ? Object.freeze({
+      basis: movement.basis,
+      movementBasedN: movement.movementBasedFrictionN,
+      movementMm: Number.isFinite(movement.movementMm) ? movement.movementMm : null,
+      movementLabel: 'ESTIMATE',
+    }) : null,
   });
 }
 
