@@ -118,8 +118,28 @@ test('production Sjson projects only source-backed restraint semantics', async (
   assert.equal(first.authority, 'TOPO_VALIDATOR_SUPPORT_HIERARCHY_POSITION_RESTRAINT_ARRAY');
   assert.equal(
     first.groupingAuthority,
-    'MDSSREF_MDSGUIDEREF_PREV_NAME_THEN_POSITION_0_001MM',
+    'MDSSREF_MDSGUIDEREF_PREV_NAME_AT_SAME_POSITION_THEN_POSITION_0_001MM',
   );
+
+  // A part keeps its own position even when it references a support elsewhere
+  // (a copied MDSSREF / MDSGUIDEREF / PREV-NAME). Before the fix, 30 parts of
+  // about 20 supports were drawn up to 27 m away, e.g. PS-12295's line stop
+  // part (MDSGUIDEREF /PS-12321.2) on PS-12321, 4,335 mm away.
+  const entityById = new Map(dataset.entities.map((entity) => [entity.entityId, entity]));
+  const ownPosition = (entityId) => {
+    const attributes = entityById.get(entityId)?.properties?.attributes || {};
+    return attributes.APOS || attributes.POS || null;
+  };
+  const gapMm = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+  const farMembers = first.anchors.flatMap((anchor) => anchor.memberEntityIds
+    .filter((entityId) => ownPosition(entityId) && gapMm(ownPosition(entityId), anchor.position) > 0.001));
+  assert.deepEqual(farMembers, []);
+  const lineStopPart = entityBySourceName.get('/PS-12295.4');
+  const lineStopAnchor = first.anchors.find((anchor) => anchor.memberEntityIds.includes(lineStopPart.entityId));
+  assert.ok(gapMm(lineStopAnchor.position, ownPosition(lineStopPart.entityId)) <= 0.001);
+  assert.ok(lineStopAnchor.restraintTypes.includes('LIM'));
+  // 3D now shows the Run's 6 guides and 11 line stops (was 5 and 8).
+  assert.deepEqual(first.metrics.restraintTypeCounts, { '+Z': 30, GUI: 6, LIM: 11 });
   assert.equal(first.restraintAuthority, 'TOPO_VALIDATOR_SJ_RESTRAINT_RESOLVER');
   assert.equal(first.authorityHash, second.authorityHash);
   assert.deepEqual(first.projection, second.projection);

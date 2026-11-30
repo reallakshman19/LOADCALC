@@ -11,11 +11,12 @@ const SUPPORT_TYPES = new Set(['ATTA', 'SUPPORT']);
 const DEFAULT_FRICTION = 0.3;
 
 /**
- * Adapts the pinned Topo validator support pipeline exactly at the projection
+ * Adapts the pinned Topo validator support pipeline at the projection
  * boundary: resolve one restraint per raw support record, merge hierarchy
- * references, merge exact positions rounded to 0.001 mm, and deduplicate the
- * resulting restraint array by native restraint type. Canonical supports,
- * source identities, commands, and journals are never mutated.
+ * references between records at the same position, merge exact positions
+ * rounded to 0.001 mm, and deduplicate the resulting restraint array by native
+ * restraint type. Canonical supports, source identities, commands, and
+ * journals are never mutated.
  */
 export function deriveSjsonTopoValidatorSupportProjection(input = {}) {
   const canonicalTopology = input.canonicalTopology;
@@ -48,7 +49,7 @@ export function deriveSjsonTopoValidatorSupportProjection(input = {}) {
   const metrics = buildMetrics(canonicalTopology.supports, grouped, overlays, projection);
   const authorityBasis = {
     authority: 'TOPO_VALIDATOR_SUPPORT_HIERARCHY_POSITION_RESTRAINT_ARRAY',
-    groupingAuthority: 'MDSSREF_MDSGUIDEREF_PREV_NAME_THEN_POSITION_0_001MM',
+    groupingAuthority: 'MDSSREF_MDSGUIDEREF_PREV_NAME_AT_SAME_POSITION_THEN_POSITION_0_001MM',
     restraintAuthority: 'TOPO_VALIDATOR_SJ_RESTRAINT_RESOLVER',
     canonicalTopologyHash: canonicalTopology.canonicalTopologyHash || null,
     sourceHash: canonicalTopology.sourceHash || null,
@@ -212,11 +213,22 @@ function hierarchyRoot(record, byName) {
     const currentName = stringValue(current.attributes.NAME || current.entity.name);
     const reference = ['MDSSREF', 'MDSGUIDEREF', 'PREV-NAME']
       .map((field) => stringValue(current.attributes[field]))
-      .find((value) => value && value !== currentName && byName.has(value));
+      .find((value) => value && value !== currentName && byName.has(value)
+        && samePlace(current, byName.get(value)));
     if (!reference) break;
     current = byName.get(reference);
   }
   return current;
+}
+
+// A part joins the record it references only at the same 0.001 mm position
+// (or where either has none). A support part copied in the model keeps the
+// reference of the support it was copied from, which can sit metres away
+// (1885S: 30 parts of about 20 supports were drawn up to 27 m away, in
+// 6 markers; PS-12295's line stop was drawn on PS-12321).
+function samePlace(record, referenced) {
+  return !record.position || !referenced?.position
+    || positionKey(record.position) === positionKey(referenced.position);
 }
 
 function groupSupportsByPosition(records) {
