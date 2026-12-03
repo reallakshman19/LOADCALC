@@ -6,6 +6,7 @@
 // same code. A failure in the thermal parts hides only those parts.
 import { projectDataValue } from '../project-data/project-data-contract.js';
 import { buildRouteLegs } from '../routes/route-legs.js';
+import { applyLineEndConditions, LINE_END_CONDITIONS_PATH } from '../routes/line-end-conditions.js';
 import { buildSupportFrictionLoads } from './support-friction-loads.js';
 import { buildSupportGuideLateralLoads } from './support-guide-lateral-loads.js';
 import { buildSupportLineStopLoads } from './support-line-stop-loads.js';
@@ -26,11 +27,18 @@ export function buildHorizontalLoadResults({
   routePartitionModel,
   lineRows = [],
   commonInputSnapshot = null,
-  lineEnds = null,
+  lineEnds: continuityLineEnds = null,
   warn = (message, error) => console.warn(message, error),
 } = {}) {
   if (!distribution?.loadCases?.length) return null;
   let friction = null;
+  // The owner's line-end conditions (Check Topology), on the continuity line ends.
+  let lineEnds = continuityLineEnds;
+  try {
+    lineEnds = applyLineEndConditions(continuityLineEnds, projectDataValue(profile, LINE_END_CONDITIONS_PATH));
+  } catch (error) {
+    warn('Line-end conditions not applied:', error);
+  }
   try {
     const restraintTable = buildSupportRestraintTable({ supportSiteModel, routePartitionModel, profile });
     // Thermal checks use the Line List's operating temperature per line where

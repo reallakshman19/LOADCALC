@@ -172,6 +172,7 @@ export function renderLoadCalcTopologyPane(
   topologyCheck,
   policyFeedback,
   skipError = null,
+  lineEndInput = null,
 ) {
   renderLegacyLoadCalcTopologyPane(
     container,
@@ -180,6 +181,7 @@ export function renderLoadCalcTopologyPane(
     topologyCheck,
     policyFeedback,
     skipError,
+    lineEndInput,
   );
   if (typeof container?.innerHTML !== 'string') return;
   container.innerHTML = container.innerHTML

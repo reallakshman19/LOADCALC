@@ -41,6 +41,7 @@ import { nonFeaEnrichmentStore } from './enrichment/non-fea-enrichment-store.js'
 import { sampleAssumptionItems, sampleAssumptionNoticeMarkup } from './sample-project/sample-assumption-notice.js';
 import { projectDataEntry, projectDataValue } from './project-data/project-data-contract.js';
 import { SUPPORT_TYPE_OVERRIDE_PATH } from './support-sites/support-site-model.js';
+import { applyGuideCapacityForm, guideCapacityRows, GUIDE_CAPACITY_PATH, renderGuideCapacityReview } from './support-sites/guide-capacity-review-view.js';
 import {
   applyRestraintReviewPicks,
   renderSupportRestraintReview,
@@ -48,6 +49,7 @@ import {
 } from './support-sites/support-restraint-review-view.js';
 import { TOPOLOGY_EVENTS } from './topology-events.js';
 import { CONTINUITY_GATE_CODES } from './routes/continuity-run-gate.js';
+import { applyLineEndPicks, lineEndReviewRows, LINE_END_CONDITIONS_PATH } from './routes/line-end-conditions.js';
 import { continuityUsedLine } from './routes/continuity-review-words.js';
 
 const CONTINUITY_GATE_CODE_SET = new Set(Object.values(CONTINUITY_GATE_CODES));
@@ -322,6 +324,33 @@ export class LoadCalcConsumerController {
     }
   }
 
+  // Line-end review (Check Topology): the owner's Fixed / Free / Continues
+  // picks, saved to Project Data topology.lineEndConditions as a decision.
+  saveLineEndConditions() {
+    try {
+      const picks = Object.fromEntries([...this.rootElement.querySelectorAll('[data-line-end-pick]')]
+        .map((select) => [select.dataset.lineEndPick, select.value]));
+      const profile = projectDataStore.getProfile();
+      const saved = projectDataValue(profile, LINE_END_CONDITIONS_PATH) || {};
+      const rows = lineEndReviewRows(this.topologyCheck?.continuity?.lineEnds, saved);
+      const result = applyLineEndPicks(saved, rows, picks);
+      if (!result.changes.length) {
+        this.lineEndNote = 'No changes.';
+      } else {
+        const prior = projectDataEntry(profile, LINE_END_CONDITIONS_PATH)?.evidence || {};
+        const stamp = new Date().toISOString().slice(0, 10);
+        projectDataStore.update(LINE_END_CONDITIONS_PATH, result.conditions, {
+          source: prior.source && !/not given yet/u.test(prior.source) ? prior.source : 'Owner decisions in the Check Topology line-end review',
+          locator: [prior.locator && !/^Empty:/u.test(prior.locator) ? prior.locator : null, `${stamp}: ${result.changes.join('; ')}`].filter(Boolean).join(' | '),
+        }, true);
+        this.lineEndNote = `Saved: ${result.changes.join('; ')}. Seal the input and run again.`;
+      }
+    } catch (error) {
+      this.lineEndNote = `Not saved: ${error instanceof Error ? error.message : String(error)}`;
+    }
+    this.render();
+  }
+
   async restoreTopologyFinding(findingId, { throwOnError = false } = {}) {
     try {
       const { topologyEditFindingReviewStore } = await import(
@@ -426,6 +455,10 @@ export class LoadCalcConsumerController {
       const row = skipButton.closest('[data-topology-finding-id]');
       const reason = row?.querySelector('[data-load-calc-topology-skip-reason]')?.value;
       void this.recordTopologySkip(skipButton.dataset.loadCalcTopologySkip, reason);
+      return;
+    }
+    if (event.target.closest('[data-load-calc-line-end-save]')) {
+      this.saveLineEndConditions();
       return;
     }
     const restoreButton = event.target.closest('[data-load-calc-topology-restore]');
@@ -607,6 +640,36 @@ export class LoadCalcConsumerController {
     });
   }
 
+  // Guide lateral design capacities (Restraints tab), saved to Project Data
+  // restraintPolicy.guideLateralCapacityN as the owner's decision.
+  renderGuideCapacities(host) {
+    const profile = projectDataStore.getProfile();
+    const supportSiteModel = engineeringModelStore.getSupportSiteModel();
+    const routePartitionModel = engineeringModelStore.getRoutePartitionModel();
+    let restraintTable = null;
+    try {
+      if (supportSiteModel && routePartitionModel) restraintTable = buildSupportRestraintTable({ supportSiteModel, routePartitionModel, profile });
+    } catch {
+      restraintTable = null; // the restraints review above says why
+    }
+    const capacities = projectDataValue(profile, GUIDE_CAPACITY_PATH) || {};
+    renderGuideCapacityReview(host, {
+      restraintTable,
+      capacities,
+      onSave: (form) => {
+        const result = applyGuideCapacityForm(capacities, guideCapacityRows(restraintTable, capacities), form);
+        if (!result.changes.length) return result;
+        const prior = projectDataEntry(profile, GUIDE_CAPACITY_PATH)?.evidence || {};
+        const stamp = new Date().toISOString().slice(0, 10);
+        projectDataStore.update(GUIDE_CAPACITY_PATH, result.capacities, {
+          source: 'Owner decisions in the Restraints tab (guide lateral design capacity)',
+          locator: [prior.locator && !/^Empty:/u.test(prior.locator) ? prior.locator : null, `${stamp}: ${result.changes.join('; ')}`].filter(Boolean).join(' | '),
+        }, true);
+        return result;
+      },
+    });
+  }
+
   async renderDeferredPane(tab, pane, revision) {
     try {
       const empiricalState = {
@@ -627,14 +690,16 @@ export class LoadCalcConsumerController {
           this.topologyCheck,
           this.topologyPolicyFeedback,
           this.topologySkipError,
+          { conditions: projectDataValue(projectDataStore.getProfile(), LINE_END_CONDITIONS_PATH) || {}, note: this.lineEndNote || '' },
         );
       } else if (EMPIRICAL_SCENARIO_VIEW_TABS.has(tab)) {
         const scenarioView = await import('./engineering-loads/empirical-load-calc-scenario-view.js');
         if (revision !== this.renderRevision) return;
         if (tab === 'overview') scenarioView.renderEmpiricalScenarioOverview(pane, empiricalState);
         else if (tab === 'restraints') {
-          pane.innerHTML = '<div data-restraint-review-host></div><div data-scenario-restraints-host></div>';
+          pane.innerHTML = '<div data-restraint-review-host></div><div data-guide-capacity-host></div><div data-scenario-restraints-host></div>';
           this.renderRestraintReview(pane.querySelector('[data-restraint-review-host]'));
+          this.renderGuideCapacities(pane.querySelector('[data-guide-capacity-host]'));
           scenarioView.renderEmpiricalScenarioRestraints(pane.querySelector('[data-scenario-restraints-host]'), empiricalState);
         }
         else if (tab === 'load-cases') scenarioView.renderEmpiricalScenarioLoadCases(pane, empiricalState);

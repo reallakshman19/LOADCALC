@@ -27,6 +27,9 @@ export const PROJECT_DATA_GROUPS = Object.freeze([
     // A sloped offset at or below this angle between two legs running the same
     // way is counted as straight pipe for line stop loads. Unset: never.
     field('legOffsetMaxAngleDeg', 'Shallow offset counted as straight (line stops)', 'number', 'degrees'),
+    // { "<branch>|<HEAD|TAIL>|x,y,z": "FIXED" | "FREE" | "CONTINUES" }: what
+    // holds an open line end (boundary, nozzle, open end). Unset: unknown.
+    field('lineEndConditions', 'Line-end conditions (fixed, free or continues)', 'json', 'Line stops and movement'),
     field('pipingClassMappings', 'Approved piping-class mappings', 'json', 'Master matching'),
   ]),
   group('editing', 'Editing', [

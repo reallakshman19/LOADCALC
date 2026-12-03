@@ -14,6 +14,7 @@ import { semanticHash } from '../../core/shared-piping-model/index.js';
 import { freezeDeep, stringValue } from '../dataset-utils.js';
 import { projectDataValue } from '../project-data/project-data-contract.js';
 import { createNonFeaProductDefaultProvider } from '../project-data/non-fea-product-default-profile.js';
+import { lineEndKey } from './line-end-conditions.js';
 
 export const CONTINUITY_MODEL_SCHEMA = 'continuity-model/v1';
 
@@ -742,7 +743,16 @@ function lineEndOf(point, end) {
   else if (point.type === T.BRANCH_OFF) kind = 'BRANCH_OFF';
   else if (point.type === T.DEAD_END) kind = 'DEAD_END';
   else if (point.type === T.CLOSED_END) kind = entityType === 'NOZZ' ? 'NOZZLE' : 'FREE';
-  return { pointId: point.pointId, type: point.type, kind, label: point.label, text: point.text, entityType };
+  return {
+    pointId: point.pointId, type: point.type, kind, label: point.label, text: point.text, entityType,
+    // Where the owner's line-end condition is saved (topology.lineEndConditions).
+    key: lineEndKey(end),
+    branchId: end.branchId ?? null,
+    side: end.side ?? null,
+    lineKey: end.lineKey ?? null,
+    positionMm: end.positionMm ?? null,
+    entityId: end.endComponent?.entityId ?? null,
+  };
 }
 
 function endChainage(route, position, context) {

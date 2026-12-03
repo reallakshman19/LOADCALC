@@ -2,6 +2,21 @@
 
 Written 2026-11-26 for the next agent or engineer, kept up to date since. **Start with [docs/AGENT-SPEC.md](docs/AGENT-SPEC.md)**, the full current specification (rules, pipeline, methods, tests, numbers, gotchas). Next work: [docs/next-3-phases-plan.md](docs/next-3-phases-plan.md). Kickoff prompt for a new agent: [docs/new-agent-prompt.md](docs/new-agent-prompt.md). Also [ROADMAP.md](ROADMAP.md) (history and results tables) and [docs/guide-line-stop-load-plan.md](docs/guide-line-stop-load-plan.md).
 
+## 0b. Checkpoint 2026-12-03: Phase 1 owner inputs (branch phase1-owner-inputs, not pushed)
+
+- **Line ends:** Project Data `topology.lineEndConditions` (`src/workspace/routes/line-end-conditions.js`). The key is branch|side|x,y,z to 1 mm. A picker in Check Topology, "Pipe continuity", offers Fixed / Free / Continues and saves the choice as the owner's decision. Saved keys that no longer match a line end show as "not found". The choice is used in:
+  - `support-line-stop-thermal.js`: FIXED past an unguided elbow becomes the upper bound. FIXED straight ahead gives the finding GROWTH_BLOCKED_TO_FIXED_LINE_END. FREE gives no push. CONTINUES stays unknown.
+  - `support-movement-friction.js`: a FIXED end is a fixed point. A stop plus a FIXED end gives a two-fixed-point finding.
+- **Expansion table:** a Calculation Defaults card (`project-data/thermal-expansion-table-view.js`) to upload a CSV, preview it and approve it. The parser is `parseThermalExpansionCsv` in `thermal-expansion-table.js`. A wrong unit is refused with a hint and never rescaled. Values outside 0.8–2.0e-5 give a warning.
+- **Guide capacities:** a Restraints tab card (`support-sites/guide-capacity-review-view.js`) that saves `restraintPolicy.guideLateralCapacityN` in N; values are entered in kN.
+- **Checked:**
+  - With empty inputs the sample e2e numbers are unchanged. 346/346 tests pass and lint shows 0 errors.
+  - Checked in the browser: picker save, expansion upload (a bad unit refused, approve) and guide save.
+- **Not done:**
+  - The real Line List e2e and the what-if script (`benchmarks/checks/1885s-line-end-what-if.mjs`) need the client Line List. It is not on this computer, so run both on the computer that has it and record the what-if in a doc for the owner.
+  - The same picker in the 3D "Pipe continuity" panel.
+  - The ROADMAP / AGENT-SPEC text.
+
 ## 0a. Checkpoint 2026-11-30
 
 - **Movement-based friction built:** `support-sites/support-movement-friction.js`, on the Results page and in the 3D Support loads panel. It works per straight run:

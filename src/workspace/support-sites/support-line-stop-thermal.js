@@ -28,6 +28,11 @@ import { acrossElbow, createThermalBendingContext } from './thermal-bending-cont
 // and gives no push. A nozzle, model boundary, tee or open end stays unknown,
 // named in the note. A side that ends at another axial stop
 // cannot grow: design finding E·A·α·ΔT, never a normal load.
+// Line-end conditions the owner sets on Check Topology (topology.lineEndConditions):
+// FREE grows freely (no push); FIXED blocks a side that runs straight to it
+// (design finding, as for two stops) and turns the "if the line end is fixed"
+// force past an unguided elbow into that side's upper bound; CONTINUES stays
+// unknown, named in the note.
 // A run past the elbow that is not square to the stop's run also takes part
 // of delta along itself; that part is not counted (noted on the side).
 
@@ -100,8 +105,14 @@ export function buildSupportLineStopThermal({ lineStops, restraintTable, routeLe
   });
 }
 
+// A free end from the model (blind, cap...) or set free by the owner.
+function isFreeEnd(lineEnd) {
+  return lineEnd?.kind === 'FREE' || lineEnd?.condition === 'FREE';
+}
+
 // Plain words for a side that runs to a line end whose condition is not known.
 function lineEndUnknownNote(lineEnd) {
+  if (lineEnd?.condition === 'CONTINUES') return `This side runs to a line end you set as continuing outside the model (${lineEnd.text}): its stiffness is not known, push not estimated.`;
   switch (lineEnd?.kind) {
     case 'BOUNDARY': return 'This side runs to the model boundary (the line continues outside this model): end condition unknown, push not estimated.';
     case 'NOZZLE': return 'This side runs to a nozzle: if it is fixed the growth is blocked; end condition not known here, push not estimated.';
@@ -141,10 +152,30 @@ function sidePush(side, site, run, context, lateralFriction) {
   if (!past) {
     if (deltaT === 0) return { ...base, status: 'CALCULATED', pushLowerN: 0, pushUpperN: 0, note: 'No growth: operating temperature equals installation.' };
     const lineEnd = context.lineEndOf(run.routeId, side.towards);
-    if (lineEnd?.kind === 'FREE') {
+    if (isFreeEnd(lineEnd)) {
       return {
         ...base, status: 'CALCULATED', basisKind: 'FREE_LINE_END', lineEnd, pushLowerN: 0, pushUpperN: 0,
-        note: `This side runs to a free end (${lineEnd.text}) and grows freely: no push.`,
+        note: lineEnd.condition === 'FREE'
+          ? `This side runs to a line end you set as free (${lineEnd.text}) and grows freely: no push.`
+          : `This side runs to a free end (${lineEnd.text}) and grows freely: no push.`,
+      };
+    }
+    if (lineEnd?.condition === 'FIXED') {
+      // The run is held at both ends (this stop and the fixed line end): its
+      // growth is blocked, as between two stops. Design finding, not a load.
+      const runEndMm = side.towards === 'END' ? run.endMm : run.startMm;
+      const section = context.sections(run, site.pipe.chainageMm, runEndMm);
+      const forceN = section
+        ? fullyRestrainedAxialForceN({ elasticModulusMpa: E, metalAreaMm2: section.maxA, expansionPerC: growing.alpha, deltaTC: deltaT })
+        : null;
+      return {
+        ...base,
+        status: 'GROWTH_BLOCKED_BY_FIXED_LINE_END',
+        lineEnd,
+        pushLowerN: 0,
+        pushUpperN: 0,
+        note: `This side runs straight to a line end you set as fixed (${lineEnd.text}): growth between them is blocked, not a normal load (design finding).`,
+        finding: forceN ? { code: 'GROWTH_BLOCKED_TO_FIXED_LINE_END', lineEndKey: lineEnd.key, fullyRestrainedForceN: forceN } : null,
       };
     }
     return { ...base, status: 'LINE_END_UNKNOWN', lineEnd, note: lineEndUnknownNote(lineEnd) };
@@ -215,7 +246,7 @@ function sidePush(side, site, run, context, lateralFriction) {
   const farEnd = side.towards === 'END' ? 'END' : 'START';
   const farIsLineEnd = !acrossElbow(context, nextRun, farEnd);
   const farLineEnd = farIsLineEnd ? context.lineEndOf(nextRun.routeId, farEnd) : null;
-  if (farLineEnd?.kind === 'FREE') {
+  if (isFreeEnd(farLineEnd)) {
     // The run past the elbow ends free: it swings sideways and only its rests'
     // friction holds it, so the friction is also the upper bound.
     return {
@@ -227,7 +258,7 @@ function sidePush(side, site, run, context, lateralFriction) {
       pushUpperN: friction,
       upperStatus: 'FREE_LINE_END',
       lineEnd: farLineEnd,
-      note: `No guide past the elbow and that run ends free (${farLineEnd.text}): it swings sideways, held only by its rests' friction.`,
+      note: `No guide past the elbow and that run ends ${farLineEnd.condition === 'FREE' ? 'at a line end you set as free' : 'free'} (${farLineEnd.text}): it swings sideways, held only by its rests' friction.`,
     };
   }
   const result = {
@@ -256,12 +287,25 @@ function sidePush(side, site, run, context, lateralFriction) {
         ? fullyRestrainedAxialForceN({ elasticModulusMpa: E, metalAreaMm2: ownSection.maxA, expansionPerC: growing.alpha, deltaTC: deltaT })
         : null;
       const capped = Number.isFinite(blockedN) && bendingN > blockedN;
+      const forceIfFixedN = capped ? blockedN : bendingN;
+      if (farLineEnd?.condition === 'FIXED') {
+        // The owner says the line end is fixed: the force is now this side's
+        // upper bound (SCREENING), not an "if" finding.
+        return {
+          ...result,
+          pushUpperN: forceIfFixedN,
+          upperStatus: 'LINE_END_FIXED',
+          bendLengthMm: lengthMm,
+          cappedAtFullyRestrained: capped,
+          note: `No guide past the elbow and that run goes to a line end you set as fixed (${farLineEnd.text}): lower = its rests sliding sideways; upper = the leg bending by the full growth${capped ? ', capped at the fully blocked force E·A·α·ΔT' : ''}.`,
+        };
+      }
       result.finding = {
         code: 'SHORT_LEG_TO_LINE_END',
         nextRunId: nextRun.runId,
         legLengthMm: lengthMm,
         deflectionMm,
-        forceIfLineEndFixedN: capped ? blockedN : bendingN,
+        forceIfLineEndFixedN: forceIfFixedN,
         cappedAtFullyRestrained: capped,
         note: capped
           ? 'If the line end is fixed (e.g. a nozzle), this leg is too short to absorb the growth: up to the fully blocked force E·A·α·ΔT.'

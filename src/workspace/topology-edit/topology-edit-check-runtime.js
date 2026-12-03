@@ -256,6 +256,8 @@ function continuitySnapshot(continuity) {
     counts: { ...model.counts },
     problemCount: model.problemCount,
     summaryText: continuitySummaryText(model),
+    // Route ends as the Run sees them (line-end review on Check Topology).
+    lineEnds: model.lineEnds,
     points: model.points.map((point) => ({
       pointId: point.pointId,
       type: point.type,

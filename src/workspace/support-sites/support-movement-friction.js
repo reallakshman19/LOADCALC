@@ -27,6 +27,9 @@ import { createThermalBendingContext } from './thermal-bending-context.js';
 // table is filled. Each run end is assumed free to slide along the run (an
 // elbow, or a line end); a run end at a nozzle, model boundary, tee or open
 // end is named, because a held end would move the fixed point there.
+// A run end the owner set as FIXED (topology.lineEndConditions, Check
+// Topology) is a fixed point like a stop; with a stop as well, the growth
+// between them is blocked (design finding GROWTH_BLOCKED_TO_FIXED_LINE_END).
 // Across-pipe (lateral) movement comes from the legs past the elbows bending
 // the run (SCREENING work): its friction is not given here.
 
@@ -130,7 +133,11 @@ function runMovement(run, context, frictionBySite, lineEnds, routeLegs) {
     return { ...common, status: 'BLOCKED_THERMAL_DATA', fixedPoint: null, supports: sliding.map(({ site, axialN }) => supportRow(site, axialN, 'BLOCKED_THERMAL_DATA', run.runId)) };
   }
 
-  const fixedPoint = stops.length ? stopFixedPoint(stops) : neutralPoint(sliding);
+  // A run end the owner set as fixed (Check Topology) holds the run like a stop.
+  const fixedEnds = ends.filter((end) => end.condition === 'FIXED')
+    .map((end) => ({ key: `LINE_END:${end.towards}`, siteId: null, lineEnd: end.towards, chainageMm: end.towards === 'START' ? run.startMm : run.endMm }));
+  const anchors = [...stops.map((site) => ({ key: site.siteId, siteId: site.siteId, lineEnd: null, chainageMm: site.pipe.chainageMm })), ...fixedEnds];
+  const fixedPoint = anchors.length ? stopFixedPoint(anchors) : neutralPoint(sliding);
   const fixedSiteBySupport = new Map();
   const supports = sliding.map(({ site, axialN }) => {
     const row = supportRow(site, axialN, 'CALCULATED', run.runId);
@@ -143,7 +150,7 @@ function runMovement(run, context, frictionBySite, lineEnds, routeLegs) {
       // Between two stops: the growth is blocked, the pipe does not slide.
       return { ...row, basis: 'BETWEEN_STOPS', movementMm: 0, slides: false, movementBasedFrictionN: 0, frictionAlongAxisN: 0 };
     }
-    if (anchor.siteId && fixedPoint.kind !== 'NEUTRAL_POINT') fixedSiteBySupport.set(site.siteId, anchor.siteId);
+    if (anchor.key && fixedPoint.kind !== 'NEUTRAL_POINT') fixedSiteBySupport.set(site.siteId, anchor.key);
     const movementMm = strain * (x - anchor.chainageMm) + 0; // + 0: no -0
     if (fixedPoint.kind === 'NEUTRAL_POINT' && fixedPoint.siteId === site.siteId) {
       // The neutral support takes only the part of its friction that balances the run.
@@ -156,8 +163,9 @@ function runMovement(run, context, frictionBySite, lineEnds, routeLegs) {
     const slides = movementMm !== 0 && axialN > 0;
     return {
       ...row,
-      basis: fixedPoint.kind === 'NEUTRAL_POINT' ? 'FROM_NEUTRAL_POINT' : 'FROM_STOP',
-      fixedSiteId: fixedSiteBySupport.get(site.siteId) ?? null,
+      basis: fixedPoint.kind === 'NEUTRAL_POINT' ? 'FROM_NEUTRAL_POINT' : anchor.lineEnd ? 'FROM_FIXED_LINE_END' : 'FROM_STOP',
+      fixedSiteId: anchor.siteId ?? null,
+      ...(anchor.lineEnd ? { fixedLineEnd: anchor.lineEnd } : {}),
       movementMm,
       slides,
       movementBasedFrictionN: slides ? axialN : 0,
@@ -171,14 +179,29 @@ function runMovement(run, context, frictionBySite, lineEnds, routeLegs) {
     const alongAxisN = -held.reduce((sum, row) => sum + row.frictionAlongAxisN, 0);
     return { siteId: stop.siteId, tags: stop.tags, alongAxisN, netN: Math.abs(alongAxisN), heldSupportCount: held.length };
   });
+  // The same for a fixed line end: it holds the pipe that grows from it.
+  const lineEndForces = fixedEnds.map((end) => {
+    const held = supports.filter((row) => fixedSiteBySupport.get(row.siteId) === end.key);
+    const alongAxisN = -held.reduce((sum, row) => sum + row.frictionAlongAxisN, 0);
+    return { towards: end.lineEnd, alongAxisN, netN: Math.abs(alongAxisN), heldSupportCount: held.length };
+  });
+  // Held at two points (a stop and a fixed end, or both ends): the growth
+  // between them is blocked. Design finding, as for two stops.
+  const findings = fixedEnds.length && anchors.length > 1
+    ? [{ code: 'GROWTH_BLOCKED_TO_FIXED_LINE_END', runId: run.runId, lineEnds: fixedEnds.map((end) => end.lineEnd), stopSiteIds: stops.map((site) => site.siteId) }]
+    : [];
   const sumAlongAxisN = supports.reduce((sum, row) => sum + row.frictionAlongAxisN, 0);
   return {
     ...common,
     status: 'CALCULATED',
     fixedPoint: publicFixedPoint(fixedPoint),
     stopForces,
-    // Equilibrium along the run: friction + stop forces = 0.
-    equilibriumResidualN: sumAlongAxisN + stopForces.reduce((sum, row) => sum + row.alongAxisN, 0),
+    lineEndForces,
+    findings,
+    // Equilibrium along the run: friction + stop and fixed-end forces = 0.
+    equilibriumResidualN: sumAlongAxisN
+      + stopForces.reduce((sum, row) => sum + row.alongAxisN, 0)
+      + lineEndForces.reduce((sum, row) => sum + row.alongAxisN, 0),
     supports,
   };
 }
@@ -192,10 +215,12 @@ function supportRow(site, axialN, status, runId) {
   };
 }
 
-// Stops sorted by chainage; a support outside them grows from the nearest.
-function stopFixedPoint(stops) {
-  const sorted = [...stops].sort((a, b) => a.pipe.chainageMm - b.pipe.chainageMm);
-  return { kind: sorted.length > 1 ? 'STOPS' : 'STOP', stops: sorted.map((site) => ({ siteId: site.siteId, chainageMm: site.pipe.chainageMm })) };
+// Stops (and fixed run ends) sorted by chainage; a support outside them grows
+// from the nearest.
+function stopFixedPoint(anchors) {
+  const sorted = [...anchors].sort((a, b) => a.chainageMm - b.chainageMm);
+  const kind = sorted.length > 1 ? 'STOPS' : (sorted[0].lineEnd ? 'FIXED_LINE_END' : 'STOP');
+  return { kind, stops: sorted };
 }
 
 // The point a support grows from ({ chainageMm, siteId }), or null between two stops.
@@ -240,7 +265,9 @@ function neutralPoint(sliding) {
 }
 
 function publicFixedPoint(fixedPoint) {
-  if (fixedPoint.kind === 'STOP' || fixedPoint.kind === 'STOPS') return { kind: fixedPoint.kind, stops: fixedPoint.stops };
+  if (fixedPoint.stops) {
+    return { kind: fixedPoint.kind, stops: fixedPoint.stops.map(({ siteId, lineEnd, chainageMm }) => (lineEnd ? { siteId, lineEnd, chainageMm } : { siteId, chainageMm })) };
+  }
   return { kind: fixedPoint.kind, chainageMm: fixedPoint.chainageMm, siteId: fixedPoint.siteId };
 }
 
@@ -255,7 +282,13 @@ function runEnds(run, routeLegs, lineEnds) {
     if (!atRouteEnd) return { towards, kind: 'ELBOW_OR_BEND', assumedFree: true };
     const lineEnd = lineEnds?.[run.routeId]?.[towards] ?? null;
     const kind = lineEnd?.kind || 'LINE_END_UNKNOWN';
-    return { towards, kind, text: lineEnd?.text ?? null, assumedFree: true, mayBeHeld: kind !== 'FREE' };
+    const condition = lineEnd?.condition ?? null;
+    return {
+      towards, kind, text: lineEnd?.text ?? null,
+      ...(condition ? { condition, conditionText: lineEnd.conditionText } : {}),
+      assumedFree: condition !== 'FIXED',
+      mayBeHeld: condition ? condition !== 'FREE' : kind !== 'FREE',
+    };
   };
   return [end('START'), end('END')];
 }

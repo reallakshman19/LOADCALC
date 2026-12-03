@@ -11,6 +11,7 @@ import {
   continuityFixWords, continuityRunWords, continuitySkipOptions, continuitySkipWords,
 } from './routes/continuity-review-words.js';
 import { continuityRunJoinsEnabled } from './routes/continuity-run-joins.js';
+import { lineEndReviewMarkup } from './routes/line-end-review-view.js';
 import { CONTINUITY_GAP_TYPES } from './topology-edit/topology-edit-continuity-fix.js';
 
 export function renderLoadCalcConsumer(documentRef, state) {
@@ -291,6 +292,7 @@ export function renderLoadCalcTopologyPane(
   topologyCheck,
   policyFeedback,
   skipError = null,
+  lineEndInput = null,
 ) {
   if (!container) throw new TypeError('Load Calc Topology Fix requires a container.');
   const modelBlockers = loadModelTopologyBlockers(supportSiteModel, routePartitionModel);
@@ -322,7 +324,7 @@ export function renderLoadCalcTopologyPane(
         <p>${topologyStatusMessage(status, topologyCheck)}</p></div>
       ${actionMarkup}
     </header>
-    ${continuityMarkup(topologyCheck, continuityFindings, skipError)}
+    ${continuityMarkup(topologyCheck, continuityFindings, skipError, lineEndInput)}
     ${topologyAutofixPolicyMarkup(gapToleranceMm, exactFixCount, policyFeedback)}
     <div class="load-calc-error-check__summary">
       ${diagnosticCard('Pipe continuity', continuityCardStatus(continuityFindings, topologyCheck?.continuity), continuityFindings.filter((finding) => finding.reviewDisposition !== 'SKIPPED').length)}
@@ -354,7 +356,7 @@ function continuityCardStatus(continuityFindings, continuity) {
  * Pipe continuity as the Run sees it: counts, one row per problem (Show in
  * 3D, Skip with a reason, Restore), and the other points in a fold.
  */
-function continuityMarkup(topologyCheck, continuityFindings, skipError) {
+function continuityMarkup(topologyCheck, continuityFindings, skipError, lineEndInput = null) {
   const continuity = topologyCheck?.continuity;
   if (!continuity) return '';
   const head = '<h3>Pipe continuity (what the Run uses)</h3>';
@@ -382,6 +384,7 @@ function continuityMarkup(topologyCheck, continuityFindings, skipError) {
     <div class="load-calc-continuity__chips">${chips}</div>
     <p class="load-calc-continuity__${continuityRunJoinsEnabled() ? 'run' : 'note'}" data-continuity-run-joins="${continuityRunJoinsEnabled()}">${escapeHtml(continuityRunWords(continuityRunJoinsEnabled()))}</p>
     ${continuityFindings.length ? `<ul class="load-calc-continuity__problems">${continuityFindings.map((finding) => continuityProblemMarkup(finding, skipError, pointsById.get(finding.id))).join('')}</ul>` : ''}
+    ${lineEndReviewMarkup(continuity.lineEnds, lineEndInput?.conditions || {}, lineEndInput?.note || '')}
     ${others.length ? `<details class="load-calc-continuity__others"><summary>All other points (${others.length}): joints, branch-offs, boundaries, closed ends</summary>
       <ul>${others.map((point) => `<li data-continuity-point="${escapeHtml(point.pointId)}" data-continuity-type="${escapeHtml(point.type)}"><span class="load-calc-continuity__label" data-tone="${point.type === 'JOINT' || point.type === 'BRANCH_OFF' ? 'ok' : 'info'}">${escapeHtml(point.label)}</span> ${escapeHtml(point.text)}</li>`).join('')}</ul>
     </details>` : ''}

@@ -196,3 +196,43 @@ test('line ends from the continuity check: a free end gives no push; a nozzle st
   assert.match(nozzle.sides.find((side) => side.towards === 'START').note, /runs to a nozzle/u);
   assert.equal(nozzle.findings[0].code, 'SHORT_LEG_TO_LINE_END', 'an unknown far end keeps the finding');
 });
+
+test('owner line-end conditions: FIXED bounds the far end, FIXED straight ahead blocks, FREE frees, CONTINUES stays unknown', () => {
+  const prof = profile();
+  const routeLegs = buildRouteLegs({ routePartitionModel: lBend(), profile: prof });
+  const restraintTable = { rows: [site('STOP', 'R+LS', 'P1', 2000, X_LAT), site('R2', 'R', 'P2', P2_START + 3000, Y_LAT)] };
+  const frictionLoads = { status: 'CALCULATED', loadCaseId: 'OPE', rows: [{ siteId: 'STOP', axialMaxN: 0, lateralMaxN: 0 }, { siteId: 'R2', axialMaxN: 0, lateralMaxN: 150 }] };
+  const lineStops = buildSupportLineStopLoads({ restraintTable, frictionLoads, routeLegs });
+  const thermal = (lineEnds) => buildSupportLineStopThermal({ lineStops, restraintTable, routeLegs, frictionLoads, profile: prof, distribution, lineEnds }).rows[0];
+  const nozzle = (condition) => ({ kind: 'NOZZLE', type: 'CLOSED_END', text: 'nozzle N1', key: 'b1|X|0,0,0', ...(condition ? { condition } : {}) });
+
+  // FIXED far end past the unguided elbow: the "if fixed" force becomes the upper bound.
+  const fixedFar = thermal({ r1: { START: nozzle('FREE'), END: nozzle('FIXED') } });
+  const end = fixedFar.sides.find((side) => side.towards === 'END');
+  assert.equal(end.upperStatus, 'LINE_END_FIXED');
+  close(end.pushUpperN, 150 + 446.1);
+  assert.equal(end.finding, undefined, 'a bound now, not a finding');
+  assert.match(end.note, /you set as fixed/u);
+  // START set FREE: grows freely.
+  const start = fixedFar.sides.find((side) => side.towards === 'START');
+  assert.equal(start.basisKind, 'FREE_LINE_END');
+  assert.match(start.note, /you set as free/u);
+  assert.equal(fixedFar.status, 'CALCULATED');
+  close(fixedFar.upperN, 150 + 446.1);
+  assert.equal(fixedFar.findings.length, 0);
+
+  // FIXED straight ahead of the stop (START side): growth blocked, design finding E A alpha dT.
+  const fixedStart = thermal({ r1: { START: nozzle('FIXED'), END: null } });
+  const blocked = fixedStart.sides.find((side) => side.towards === 'START');
+  assert.equal(blocked.status, 'GROWTH_BLOCKED_BY_FIXED_LINE_END');
+  assert.equal(blocked.pushUpperN, 0);
+  assert.equal(blocked.finding.code, 'GROWTH_BLOCKED_TO_FIXED_LINE_END');
+  close(blocked.finding.fullyRestrainedForceN, 855144, 1);
+
+  // CONTINUES: unknown, said in words; the far-end finding stays.
+  const continues = thermal({ r1: { START: nozzle('CONTINUES'), END: nozzle('CONTINUES') } });
+  const startC = continues.sides.find((side) => side.towards === 'START');
+  assert.equal(startC.status, 'LINE_END_UNKNOWN');
+  assert.match(startC.note, /continuing outside the model/u);
+  assert.equal(continues.findings[0].code, 'SHORT_LEG_TO_LINE_END');
+});

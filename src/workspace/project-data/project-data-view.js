@@ -3,6 +3,7 @@ import {
   renderNonFeaCalculationEffectiveValuesInspector,
 } from './non-fea-calculation-effective-values-view.js';
 import { renderProjectDataFullView } from './project-data-view-full.js';
+import { renderThermalExpansionTableCard } from './thermal-expansion-table-view.js';
 
 /**
  * Routes Project Data to the consumer-appropriate editor.
@@ -22,5 +23,6 @@ export function renderProjectDataView(container, onChanged) {
   };
   const result = renderNonFeaCalculationDefaultsView(container, refreshLoadCalc);
   renderNonFeaCalculationEffectiveValuesInspector(container);
+  renderThermalExpansionTableCard(container, refreshLoadCalc);
   return result;
 }

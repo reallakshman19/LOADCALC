@@ -167,3 +167,52 @@ test('an unknown support on the run blocks that run and is named', () => {
   assert.equal(rowOf(movement, 'A').movementBasedFrictionN, null);
   assert.equal(movement.status, 'CALCULATED_WITH_GAPS');
 });
+
+test('a run end set FIXED by the owner: no stop → the run grows from that end', () => {
+  // Fixed at 0: supports at 1 and 9 m move +1.17 and +10.53 mm; friction -300 and -500;
+  // the fixed end takes +800 N; the run balances.
+  const { movement } = build(
+    [site('A', 'R', 1000), site('B', 'R', 9000)],
+    [['A', 300], ['B', 500]],
+    { lineEnds: { r1: { START: { kind: 'NOZZLE', text: 'nozzle N1', condition: 'FIXED', conditionText: 'Fixed' }, END: null } } },
+  );
+  const [run] = movement.runs;
+  assert.equal(run.fixedPoint.kind, 'FIXED_LINE_END');
+  assert.equal(run.ends[0].condition, 'FIXED');
+  assert.equal(run.ends[0].assumedFree, false);
+  const a = rowOf(movement, 'A');
+  assert.equal(a.basis, 'FROM_FIXED_LINE_END');
+  assert.equal(a.fixedLineEnd, 'START');
+  close(a.movementMm, 1.17);
+  close(rowOf(movement, 'B').movementMm, 10.53);
+  close(run.lineEndForces[0].alongAxisN, 800);
+  close(run.equilibriumResidualN, 0);
+  assert.equal(run.findings.length, 0);
+});
+
+test('a stop plus a run end set FIXED: no sliding between them, design finding', () => {
+  const { movement } = build(
+    [site('A', 'R', 1000), site('S', 'R+LS', 4000), site('B', 'R', 9000)],
+    [['A', 300], ['S', 0], ['B', 500]],
+    { lineEnds: { r1: { START: null, END: { kind: 'BOUNDARY', text: 'model boundary', condition: 'FIXED' } } } },
+  );
+  const [run] = movement.runs;
+  assert.equal(run.fixedPoint.kind, 'STOPS');
+  assert.equal(rowOf(movement, 'B').basis, 'BETWEEN_STOPS');
+  assert.equal(rowOf(movement, 'B').slides, false);
+  assert.equal(rowOf(movement, 'A').basis, 'FROM_STOP');
+  assert.equal(run.findings[0].code, 'GROWTH_BLOCKED_TO_FIXED_LINE_END');
+  close(run.equilibriumResidualN, 0);
+});
+
+test('a run end set FREE or CONTINUES keeps the neutral point', () => {
+  const { movement } = build(
+    [site('A', 'R', 1000), site('B', 'R', 9000)],
+    [['A', 300], ['B', 300]],
+    { lineEnds: { r1: { START: { kind: 'NOZZLE', text: 'n', condition: 'FREE' }, END: { kind: 'BOUNDARY', text: 'b', condition: 'CONTINUES' } } } },
+  );
+  const [run] = movement.runs;
+  assert.equal(run.fixedPoint.kind, 'NEUTRAL_POINT');
+  assert.equal(run.ends[0].mayBeHeld, false);
+  assert.equal(run.ends[1].mayBeHeld, true);
+});
