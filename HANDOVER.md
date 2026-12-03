@@ -2,7 +2,23 @@
 
 Written 2026-11-26 for the next agent or engineer, kept up to date since. **Start with [docs/AGENT-SPEC.md](docs/AGENT-SPEC.md)**, the full current specification (rules, pipeline, methods, tests, numbers, gotchas). Next work: [docs/next-3-phases-plan.md](docs/next-3-phases-plan.md). Kickoff prompt for a new agent: [docs/new-agent-prompt.md](docs/new-agent-prompt.md). Also [ROADMAP.md](ROADMAP.md) (history and results tables) and [docs/guide-line-stop-load-plan.md](docs/guide-line-stop-load-plan.md).
 
-## 0b. Checkpoint 2026-12-03: Phase 1 owner inputs (branch phase1-owner-inputs, not pushed)
+## 0c. Checkpoint 2026-12-03: Phase 2 accuracy check (branch phase2-accuracy-check)
+
+- **Accuracy step** (Load Calc step 9, after Results; `src/workspace/accuracy/`):
+  - `reference-import.js`: `parseReferenceCsv` reads a generic CSV (tag or node, case, FX/FY/FZ in N or kN, optional X/Y/Z in mm or m). A `# vertical: Y|Z` line is required. `# sign: down-negative` (CAESAR II) is the default. Rows it cannot read are listed with their line numbers. A Y-up file's positions are turned to Z-up (x = X, y = −Z, z = Y).
+  - `reference-mapping.js`: maps reference points to supports. A unique tag is used as it is. Otherwise the nearest support within max(1 mm, grouping tolerance) is proposed, and a proposal is only compared once the owner approves it. Load cases map by the same name or by a saved choice.
+  - `accuracy-comparison.js`: allowed difference = target % × max(|reference|, floor), so below the floor the check is in N. Several points mapped to one support are added together. The headline counts only the three-moment method (ACCURATE); others are SCREENING and not counted. A weight check compares Σ reference with LOADCALC's applied weight. Unmapped points and supports with no reference are listed. Horizontal loads are not compared.
+  - `accuracy-settings-store.js` (localStorage): the target 10 %, the small-load floor (500 N placeholder until the owner sets it on the page), the mappings and a dated log. **Not Project Data:** Project Data is sealed into the Run, so a save there would put the Run out of date, and these settings change no load. The plan's `benchmark.referenceSupportMapping` path was dropped for this reason.
+  - The reference file stays in the browser tab (memory only).
+- **Checks:**
+  - `benchmarks/checks/route-b2-reference.mjs`: the B2 beam written as a CAESAR-style CSV. End to end, all 6 supports are within 1 % (+0.2, −0.8, +0.1, 0.0, lift-off, 0.0 %). With one support 20 % off, it is flagged.
+  - `benchmarks/checks/1885s-reference-from-run.mjs`: a CSV from the Run itself, for trying the tab (`--perturb`, `--untag`).
+  - Browser check on the 1885S sample: 35 of 36 within 10 % per case, the perturbed PS-12244 flagged, saving keeps the Run current, no console errors.
+- **Not done:**
+  - Step 6, the owner's CAESAR II file. A CAESAR II restraint-summary layout is added from that file.
+  - The owner sets the small-load floor.
+
+## 0b. Checkpoint 2026-12-03: Phase 1 owner inputs (merged to main as PR #2)
 
 - **Line ends:** Project Data `topology.lineEndConditions` (`src/workspace/routes/line-end-conditions.js`). The key is branch|side|x,y,z to 1 mm. A picker in Check Topology, "Pipe continuity", offers Fixed / Free / Continues and saves the choice as the owner's decision. Saved keys that no longer match a line end show as "not found". The choice is used in:
   - `support-line-stop-thermal.js`: FIXED past an unguided elbow becomes the upper bound. FIXED straight ahead gives the finding GROWTH_BLOCKED_TO_FIXED_LINE_END. FREE gives no push. CONTINUES stays unknown.

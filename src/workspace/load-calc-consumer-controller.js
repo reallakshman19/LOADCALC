@@ -51,6 +51,10 @@ import { TOPOLOGY_EVENTS } from './topology-events.js';
 import { CONTINUITY_GATE_CODES } from './routes/continuity-run-gate.js';
 import { applyLineEndPicks, lineEndReviewRows, LINE_END_CONDITIONS_PATH } from './routes/line-end-conditions.js';
 import { continuityUsedLine } from './routes/continuity-review-words.js';
+import { renderAccuracyPane } from './accuracy/accuracy-view.js';
+import { applyLoadCaseMappingPicks, applyReferenceMappingPicks } from './accuracy/reference-mapping.js';
+import { accuracySettingsStore } from './accuracy/accuracy-settings-store.js';
+import { runResultState } from './engineering-loads/support-load-summary.js';
 
 const CONTINUITY_GATE_CODE_SET = new Set(Object.values(CONTINUITY_GATE_CODES));
 
@@ -71,6 +75,7 @@ const WORKFLOW_STEP_BY_TAB = Object.freeze({
   preflight: 'preflight',
   verify: 'verify',
   loads: 'loads',
+  accuracy: 'accuracy',
 });
 
 /** Coordinates the real empirical load workflow without generating inputs. */
@@ -670,6 +675,44 @@ export class LoadCalcConsumerController {
     });
   }
 
+  // Accuracy step (after Results): the Run's vertical loads, the support sites
+  // and the owner's mappings (accuracy settings store, not Project Data: they
+  // change no load, so saving them leaves the Run current).
+  accuracyInput() {
+    const distribution = engineeringModelStore.getDistribution();
+    const sites = engineeringModelStore.getSupportSiteModel()?.sites || [];
+    const groupingMm = projectDataValue(projectDataStore.getProfile(), 'topology.supportSiteGroupingToleranceMm');
+    const settings = accuracySettingsStore.get();
+    return {
+      distribution,
+      sites,
+      runCurrent: runResultState(distribution) === 'CURRENT',
+      settings: {
+        ...settings,
+        // Position match: the support grouping tolerance, at least 1 mm.
+        toleranceMm: Math.max(1, Number.isFinite(groupingMm) ? groupingMm : 0),
+      },
+      onSaveSupportMapping: (picks, { mappingRows }) => {
+        const result = applyReferenceMappingPicks(settings.supportMapping, mappingRows, picks, sites);
+        if (result.changes.length) accuracySettingsStore.update({ supportMapping: result.mapping }, 'reference node → support', result.changes);
+        return result;
+      },
+      onSaveCaseMapping: (picks, { caseRows, reference }) => {
+        const result = applyLoadCaseMappingPicks(settings.caseMapping, caseRows, picks, reference?.cases || []);
+        if (result.changes.length) accuracySettingsStore.update({ caseMapping: result.mapping }, 'load case → reference case', result.changes);
+        return result;
+      },
+      onSaveFloor: (text) => {
+        const value = Number(String(text).trim());
+        if (String(text).trim() === '' || !Number.isFinite(value) || value < 0) throw new RangeError(`"${text}" is not a load in N (0 or more).`);
+        if (value === settings.smallLoadFloorN && settings.floorApproved) return { changes: [] };
+        const changes = [`small-load floor ${settings.smallLoadFloorN} N${settings.floorApproved ? '' : ' (placeholder)'} → ${value} N`];
+        accuracySettingsStore.update({ smallLoadFloorN: value, floorApproved: true, floorSource: 'Set by the owner in the Accuracy tab' }, 'small-load floor', changes);
+        return { changes };
+      },
+    };
+  }
+
   async renderDeferredPane(tab, pane, revision) {
     try {
       const empiricalState = {
@@ -707,6 +750,8 @@ export class LoadCalcConsumerController {
         else if (tab === 'results') scenarioView.renderEmpiricalScenarioResults(pane, empiricalState);
         else if (tab === 'evidence') scenarioView.renderEmpiricalScenarioEvidence(pane, empiricalState);
         else scenarioView.renderEmpiricalScenarioModel3d(pane, empiricalState);
+      } else if (tab === 'accuracy') {
+        if (revision === this.renderRevision) renderAccuracyPane(pane, () => this.accuracyInput());
       } else if (tab === 'preflight') {
         const { renderEmpiricalPreflightView } = await import('./empirical-preflight-view.js');
         if (revision === this.renderRevision) renderEmpiricalPreflightView(pane, this.context);

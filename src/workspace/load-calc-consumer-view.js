@@ -96,7 +96,7 @@ function headerMarkup(state) {
   </header>`;
 }
 
-const PRIMARY_TABS = new Set(['topology', 'project-data', 'masters', 'preflight', 'verify', 'loads']);
+const PRIMARY_TABS = new Set(['topology', 'project-data', 'masters', 'preflight', 'verify', 'loads', 'accuracy']);
 
 const WORKFLOW_STEPS = Object.freeze([
   Object.freeze({ id: 'import', label: 'Import JSON', tab: null }),
@@ -106,6 +106,7 @@ const WORKFLOW_STEPS = Object.freeze([
   Object.freeze({ id: 'preflight', label: 'Validate Input', tab: 'preflight' }),
   Object.freeze({ id: 'verify', label: 'Run Calc', tab: 'verify' }),
   Object.freeze({ id: 'loads', label: 'View Loads', tab: 'loads' }),
+  Object.freeze({ id: 'accuracy', label: 'Accuracy', tab: 'accuracy' }),
 ]);
 
 function workflowMarkup(state, runAction) {
