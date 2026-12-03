@@ -2,7 +2,25 @@
 
 Written 2026-11-26 for the next agent or engineer, kept up to date since. **Start with [docs/AGENT-SPEC.md](docs/AGENT-SPEC.md)**, the full current specification (rules, pipeline, methods, tests, numbers, gotchas). Next work: [docs/next-3-phases-plan.md](docs/next-3-phases-plan.md). Kickoff prompt for a new agent: [docs/new-agent-prompt.md](docs/new-agent-prompt.md). Also [ROADMAP.md](ROADMAP.md) (history and results tables) and [docs/guide-line-stop-load-plan.md](docs/guide-line-stop-load-plan.md).
 
-## 0b. Checkpoint 2026-12-03: Phase 1 owner inputs (branch phase1-owner-inputs, not pushed)
+## 0d. Checkpoint 2026-12-03: Phase 3, support load schedule and exports (branch phase3-support-load-schedule)
+
+- Phase 2 (the accuracy check) is in draft PR #3, not merged. Its checkpoint is "0c" on that branch.
+- **`src/workspace/report/support-load-schedule.js`:** `buildSupportLoadSchedule` builds one row per support from the Run results.
+  - Columns: the draft `SCHEDULE_COLUMNS`.
+  - It also carries: the header (hashes, Current / Out of date), the continuity skips with their reasons, the SAMPLE ASSUMPTIONS (per support too, through the contribution ledger and the fallback-density lines), the not-a-support items, the totals and an export block.
+  - SCREENING and ESTIMATE are never in a design column.
+- `sampleAssumptionSources` was added to `sample-project/sample-assumption-notice.js`.
+- **Column review:** `docs/support-load-schedule-columns.md` asks the owner to review the column list before the exports are built (plan step 5). To print the schedule: `node benchmarks/checks/1885s-support-load-schedule.mjs --sample`.
+- **Tests:** `tests/support-load-schedule.test.mjs`. Totals equal the Run's (EMPTY 87,618, OPE 100,366, HYD 104,041, friction 23,114 N on the sample). An out-of-date Run or open continuity blocks export, and the labels are checked.
+- **Owner, 2026-12-03:** the column order is OK and loads are in kN. Questions 3 (friction case) and 4 (extra columns) are reworded in the columns doc; the defaults hold until they are answered.
+- **Exports:** `report/support-load-schedule-export.js`.
+  - CSV: `#` lines, then one header row, kN unrounded.
+  - XLSX: 3 sheets.
+  - Printable page: 0.1 kN.
+  - Each export refuses a blocked schedule. The Results page has a "Support load schedule" card with the three buttons, disabled with the reasons when blocked.
+  - Checked in the browser on the sample: 31 rows, CSV and XLSX downloaded, the print page looked at.
+
+## 0b. Checkpoint 2026-12-03: Phase 1 owner inputs (merged to main as PR #2)
 
 - **Line ends:** Project Data `topology.lineEndConditions` (`src/workspace/routes/line-end-conditions.js`). The key is branch|side|x,y,z to 1 mm. A picker in Check Topology, "Pipe continuity", offers Fixed / Free / Continues and saves the choice as the owner's decision. Saved keys that no longer match a line end show as "not found". The choice is used in:
   - `support-line-stop-thermal.js`: FIXED past an unguided elbow becomes the upper bound. FIXED straight ahead gives the finding GROWTH_BLOCKED_TO_FIXED_LINE_END. FREE gives no push. CONTINUES stays unknown.

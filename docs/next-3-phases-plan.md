@@ -129,7 +129,7 @@ Today an owner value means editing JSON. The owner said "later", so build the in
    - Out of date blocks export.
    - The labels are present.
    - The 1885S sample schedule is checked against the expected values.
-5. **The owner reviews the column list** before step 2. It is their deliverable, so the column order and names are theirs to set.
+5. **The owner reviews the column list** before step 2. It is their deliverable, so the column order and names are theirs to set. (2026-12-03: order OK, loads in kN; see [support-load-schedule-columns.md](support-load-schedule-columns.md).)
 
 **Acceptance:**
 - One click from Results gives a CSV, XLSX and printable page.

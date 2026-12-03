@@ -38,7 +38,9 @@ import { SUPPORT_RESTRAINT_EVENTS } from './support-restraint-events.js';
 import { buildSupportRestraintTable } from './support-sites/support-restraint-table.js';
 import { currentHorizontalLoads } from './engineering-loads/current-support-loads.js';
 import { nonFeaEnrichmentStore } from './enrichment/non-fea-enrichment-store.js';
-import { sampleAssumptionItems, sampleAssumptionNoticeMarkup } from './sample-project/sample-assumption-notice.js';
+import { sampleAssumptionItems, sampleAssumptionNoticeMarkup, sampleAssumptionSources } from './sample-project/sample-assumption-notice.js';
+import { buildSupportLoadSchedule } from './report/support-load-schedule.js';
+import { scheduleCsv, schedulePrintHtml, scheduleWorkbook } from './report/support-load-schedule-export.js';
 import { projectDataEntry, projectDataValue } from './project-data/project-data-contract.js';
 import { SUPPORT_TYPE_OVERRIDE_PATH } from './support-sites/support-site-model.js';
 import { applyGuideCapacityForm, guideCapacityRows, GUIDE_CAPACITY_PATH, renderGuideCapacityReview } from './support-sites/guide-capacity-review-view.js';
@@ -477,6 +479,11 @@ export class LoadCalcConsumerController {
       this.render();
       return;
     }
+    const scheduleFormat = event.target.closest('[data-schedule-export]')?.dataset.scheduleExport;
+    if (scheduleFormat) {
+      this.exportSchedule(scheduleFormat, event.target.closest('[data-schedule-card]'));
+      return;
+    }
     const quickFixAction = event.target.closest('[data-quick-fix-action]')?.dataset.quickFixAction;
     if (quickFixAction === 'create-qualification-profile') {
       import('./master-data-ui.js').then(({ createDefaultQualificationProfile }) =>
@@ -598,8 +605,66 @@ export class LoadCalcConsumerController {
           acceptedRecords: nonFeaEnrichmentStore.getSnapshot().acceptedRecords,
           profile: projectDataStore.getProfile(),
         })));
+        // Support load schedule (CSV, XLSX, printable page), after the notices.
+        const notices = pane.querySelectorAll('[data-sample-assumption-notice], .load-calc-continuity-used');
+        const anchor = notices[notices.length - 1];
+        const card = scheduleCardMarkup(this.supportLoadSchedule());
+        if (anchor) anchor.insertAdjacentHTML('afterend', card); else pane.insertAdjacentHTML('afterbegin', card);
       }
     } else this.renderDeferredPane(this.activeTab, pane, revision);
+  }
+
+  // The support load schedule from the current stores (plan phase 3).
+  supportLoadSchedule() {
+    const distribution = engineeringModelStore.getDistribution();
+    const profile = projectDataStore.getProfile();
+    const supportSiteModel = engineeringModelStore.getSupportSiteModel();
+    const routePartitionModel = engineeringModelStore.getRoutePartitionModel();
+    let restraintTable = null;
+    try {
+      if (supportSiteModel && routePartitionModel) restraintTable = buildSupportRestraintTable({ supportSiteModel, routePartitionModel, profile });
+    } catch {
+      restraintTable = null; // the Restraints review says why
+    }
+    const acceptedRecords = nonFeaEnrichmentStore.getSnapshot().acceptedRecords;
+    return buildSupportLoadSchedule({
+      distribution,
+      horizontal: currentFrictionLoads(distribution),
+      restraintTable,
+      runtime: engineeringModelStore.getCurrentCommonInputExecution(),
+      topologyCheck: this.topologyCheck,
+      sampleAssumptions: sampleAssumptionItems({ acceptedRecords, profile }),
+      assumptionSources: sampleAssumptionSources({ acceptedRecords }),
+    });
+  }
+
+  async exportSchedule(format, card) {
+    const note = card?.querySelector('[data-schedule-note]');
+    const say = (text) => { if (note) note.textContent = text; };
+    try {
+      const schedule = this.supportLoadSchedule();
+      const doc = this.rootElement.ownerDocument;
+      const stamp = new Date().toISOString().slice(0, 10);
+      if (format === 'csv') {
+        downloadBlob(doc, `support-load-schedule-${stamp}.csv`, new Blob([scheduleCsv(schedule)], { type: 'text/csv' }));
+        say(`CSV saved: ${schedule.rows.length} supports, loads in kN.`);
+      } else if (format === 'xlsx') {
+        const XLSX = await import('xlsx');
+        const bytes = scheduleWorkbook(schedule, XLSX);
+        downloadBlob(doc, `support-load-schedule-${stamp}.xlsx`, new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+        say(`XLSX saved: ${schedule.rows.length} supports, 3 sheets.`);
+      } else if (format === 'print') {
+        const html = schedulePrintHtml(schedule);
+        const view = doc.defaultView?.open('', '_blank');
+        if (!view) { say('The browser blocked the new window: allow pop-ups for this page and try again.'); return; }
+        view.document.open();
+        view.document.write(html);
+        view.document.close();
+        say('Printable page opened in a new window: print it to PDF from there.');
+      }
+    } catch (error) {
+      say(`Not exported: ${error.message}`);
+    }
   }
 
   // Restraints review (guide / line stop step 1): the restraint table, with a
@@ -1351,4 +1416,31 @@ function buildReviewModel(context) {
   const contracts = context?.contracts || {};
   if (!context || !contracts.sharedModel || !contracts.loadCaseSet || !contracts.loadPrimitiveSet || !contracts.modelLoadReadinessAudit) return null;
   try { return createLoadCalculationReviewModel(context); } catch { return null; }
+}
+
+// Support load schedule card on Results: three exports, or why they are blocked.
+function scheduleCardMarkup(schedule) {
+  const blocked = schedule.exportBlocked.blocked;
+  const disabled = blocked ? ' disabled' : '';
+  return `<section class="engineering-card load-calc-schedule" data-schedule-card data-schedule-blocked="${blocked}">
+    <div class="engineering-card__header"><div><p class="eyebrow">Deliverable</p><h3>Support load schedule</h3></div>
+      <span class="status-badge">${escapeText(schedule.header.runStateText)}</span></div>
+    <p>One row per support (${schedule.rows.length}), loads in kN, with the skipped continuity points and the SAMPLE ASSUMPTIONS. SCREENING and ESTIMATE values have their own labelled columns.</p>
+    ${blocked ? `<ul class="load-calc-schedule__blocked" data-schedule-blocked-reasons>${schedule.exportBlocked.reasons.map((reason) => `<li>${escapeText(reason)}</li>`).join('')}</ul>` : ''}
+    <p><button type="button" class="button button--primary" data-schedule-export="csv"${disabled}>Download CSV</button>
+      <button type="button" class="button" data-schedule-export="xlsx"${disabled}>Download XLSX</button>
+      <button type="button" class="button" data-schedule-export="print"${disabled}>Printable page</button>
+      <span data-schedule-note role="status"></span></p>
+  </section>`;
+}
+
+function downloadBlob(doc, fileName, blob) {
+  const url = URL.createObjectURL(blob);
+  const link = doc.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  doc.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
