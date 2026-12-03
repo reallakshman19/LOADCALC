@@ -5,7 +5,7 @@ import {
 } from './load-calc-consumer-view.js';
 
 const CURRENT_SYSTEM_AUTHORITY = 'CURRENT_COMMON_INPUT_SYSTEM_RUN';
-const PRODUCT_PRIMARY_TABS = new Set(['topology', 'project-data', 'masters', 'enrichment', 'preflight', 'verify', 'loads']);
+const PRODUCT_PRIMARY_TABS = new Set(['topology', 'project-data', 'masters', 'enrichment', 'preflight', 'verify', 'loads', 'accuracy']);
 const LEGACY_ADVANCED_VIEW_COUNT = 11;
 
 export const LOAD_CALC_PRIMARY_WORKFLOW_V1 = Object.freeze([
@@ -17,6 +17,7 @@ export const LOAD_CALC_PRIMARY_WORKFLOW_V1 = Object.freeze([
   Object.freeze({ id: 'preflight',  label: 'Input Check',            selector: '[data-load-calc-tab="preflight"]',     tab: 'preflight' }),
   Object.freeze({ id: 'run',        label: 'Run',                    selector: '[data-load-calc-tab="verify"]',        tab: 'verify' }),
   Object.freeze({ id: 'results',    label: 'Results',                selector: '[data-load-calc-tab="loads"]',         tab: 'loads' }),
+  Object.freeze({ id: 'accuracy',   label: 'Accuracy',               selector: '[data-load-calc-tab="accuracy"]',      tab: 'accuracy' }),
 ]);
 
 /** Tabs moved into the primary workflow bar; ADV no longer promotes them. */
