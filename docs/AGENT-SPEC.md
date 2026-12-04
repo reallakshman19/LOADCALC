@@ -106,7 +106,7 @@ gh run watch <run id> -R reallakshman19/LOADCALC --exit-status
 | 3 | Calculation Defaults | Project Data defaults (product defaults written on first open; the seal writes them first so a Run never goes stale from this). The **expansion table** card: upload a CSV, preview, approve | — |
 | 4 | Master Data | Line List, piping class, component weights; proposals are reviewed, never silently written | — |
 | 5 | Enrichment & Overrides | Accept or override proposed values per component | — |
-| 6 | Input Check | Seals the common input (`non-fea-common-checker`) | Run blocked on issues |
+| 6 | Input Check | Seals the common input (`non-fea-common-checker`). Each issue shows as a plain sentence with one button; the codes are under "Details for checking" (6.9) | Run blocked on issues (a stale seal is not one: Run seals again) |
 | 7 | Run | `EngineeringModelController.calculateCurrentCommonInput` | Refuses with `CONTINUITY_NOT_CLEAR` / `CONTINUITY_NOT_AVAILABLE` / `CONTINUITY_CHECK_FAILED` or input issues |
 | 8 | Results | Vertical per case, friction, line stops, guides, pipe movement; Restraints tab; SAMPLE ASSUMPTION box; the **Support load schedule** card (CSV, XLSX, printable page) | Results go "Out of date" when inputs change; the schedule exports refuse an out-of-date Run or open continuity |
 | 9 | Accuracy | Compares each support's vertical load with a stiffness reference the owner uploads (e.g. CAESAR II), within the target % | Needs a current Run; saving its settings never puts the Run out of date |
@@ -260,6 +260,31 @@ Code in `src/workspace/accuracy/`. It reads the Run's results and changes no loa
 - Gotcha: the master auto-map and normalisers add derived columns (e.g. `convertedBore`) to the source rows they read, so fresh bundled rows are auto-mapped before they are normalised on Open.
 - The sealed input hash changes after Open, because the seal records its time; the sealed content and the schedule rows do not.
 
+### 6.9 Step states and guidance (next-5 step 3, 2026-12-04)
+- **One source for the step states:** `workflow/step-states.js` (pure). `buildStepStates({ readiness, runState, accuracyReferenceLoaded })` takes the controller's `createWorkflowReadiness(...)` and returns the 9 steps, each with:
+  - `state`: done / next / blocked / waiting;
+  - `count`, the bar text (`status`) and one `sentence`.
+- How the states are set:
+  - The first step not done is the only "next".
+  - A later step that is not done is "blocked" if it has items of its own, else "waiting".
+  - A waiting step's sentence says what it waits for.
+- What reads it:
+  - the step bar (`applyStepStates` in `load-calc-current-system-view.js`, and `workflowStep` in the legacy view);
+  - the page heading (`stepHeadingMarkup`, "Step N · Label: sentence");
+  - the Run page's gates pill.
+  - The controller refreshes all three after the Input Check page evaluates (`refreshStepStatesOnPage`).
+- **Which Input Check rows are input problems:** `workflow/input-check-issues.js`. A stale seal (scope COMMON_INPUT or H_SEAL_EXPORT) is not one, because Run seals the input again. The bar, the heading and the page's "issues need attention" count all use this one rule.
+- **Guidance in place of codes:** `workflow/guidance-messages.js` (pure). `GUIDANCE` maps each blocker code to a sentence with its count ("43 pipes have no Line List entry.") and one button (`GUIDANCE_ACTIONS`). Other rules:
+  - Every seal row shares one message.
+  - A code not in the table gets `FALLBACK_GUIDANCE`, never the bare code.
+  - Codes, scopes and the longer technical notes go under a "Details for checking" fold (`detailsForCheckingMarkup`).
+- Where the guidance is used:
+  - On the Input Check page: the quick-fix strip, each cause and the header hint. The header buttons go to the same pages.
+  - The "Generate proposals" failure in Enrichment.
+  - The Load Calc header chips (`plainState`).
+- Check Topology findings keep their own plain words (`routes/continuity-review-words.js`).
+- Still showing ids: the Enrichment ledgers (field ids, authority names, coverage causes) and the Calculation Defaults status and method ids.
+
 ## 7. Directions, signs, units
 - Source frame: +Z is up; lengths in mm, forces in N (the views show kN), temperatures in °C.
 - Restraint table directions are relative to the pipe at the site:
@@ -290,7 +315,7 @@ Project Data is hashed into the Run seal, so any write here puts the Run out of 
 
 ## 9. Tests and checks
 
-- **`npm test`** runs every `tests/*.test.mjs` file (node:test, one process per file) and the scripts in `scripts/check-manifest.json`. Expect all to pass: 350/350 on 2026-12-04 (348 on `main` after phase 3, plus the 3D line-end picker file and the project file test). The client Line List e2e file counts as passed when it skips.
+- **`npm test`** runs every `tests/*.test.mjs` file (node:test, one process per file) and the scripts in `scripts/check-manifest.json`. Expect all to pass: 353/353 on 2026-12-04 (348 on `main` after phase 3, plus the 3D line-end picker file, the project file test and the three step-3 files). The client Line List e2e file counts as passed when it skips.
 - **End-to-end** (`tests/e2e/`, about 6 s per run, no browser): `headless-1885s-run.mjs` drives the app's own controllers in the browser benchmark's order.
   - It runs once per process (singleton stores).
   - It records the Run refusal, then skips the 2 continuity dead ends as a test assumption.
@@ -316,6 +341,11 @@ Project Data is hashed into the Run seal, so any write here puts the Run out of 
   - With nothing entered, every pinned e2e number is unchanged.
 - **Accuracy (phase 2):** `tests/accuracy-check.test.mjs`. By hand: `node benchmarks/checks/route-b2-reference.mjs` (B2 beam as a CAESAR-style CSV; all 6 supports within 1 %, a support set 20 % off is flagged) and `benchmarks/checks/1885s-reference-from-run.mjs` (a CSV from the Run itself; `--perturb`, `--untag`).
 - **Project file (next-5 step 2):** `tests/e2e-1885s-project-file.test.mjs` on 1885S: Save, clear every store, Open, Run gives the same sealed content and the same schedule CSV apart from its three seal-time lines; a changed model, a newer file and an unknown master version are refused and change nothing.
+- **Step states and guidance (next-5 step 3):**
+  - `tests/step-states.test.mjs` runs the builder on the empty app and on 1885S: after the Run, before it (continuity open), out of date, and with a fitting weight removed. Each time exactly one step is "next", and each count equals the list on that step's page.
+  - `tests/guidance-messages.test.mjs` covers the table and the empty app's Input Check page.
+  - `tests/guidance-1885s.test.mjs` walks every code the 1885S flow raises (Input Check rows, "Generate proposals" with values, Project Data or masters cleared, and the Check Topology findings). Each code has a message, and the page shows no code outside its folds (`tests/helpers/guidance-check.mjs`).
+  - A new code fails that test until it is added to the table.
 - **Schedule (phase 3):** `tests/support-load-schedule.test.mjs`: the columns add up to the Run totals, the CSV round trip matches, the XLSX values equal the CSV values, and a blocked schedule refuses every export.
 - **Benchmarks:**
   - `node benchmarks/checks/1885s-results-table.mjs [--sample]` rebuilds the ROADMAP results table; it fails if a column does not add up to the Run.
