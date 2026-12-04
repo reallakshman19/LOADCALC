@@ -2,7 +2,7 @@
 
 Written 2026-11-26 for the next agent or engineer, kept up to date since. **Start with [docs/handover-report-2026-12-04.md](docs/handover-report-2026-12-04.md)** (where everything stands, in one place), then [docs/AGENT-SPEC.md](docs/AGENT-SPEC.md), the full specification (rules, pipeline, methods, tests, numbers, gotchas). Next work: [docs/next-5-coding-steps.md](docs/next-5-coding-steps.md) (the earlier [next-3-phases-plan.md](docs/next-3-phases-plan.md) is done). Kickoff prompt for a new agent: [docs/new-agent-prompt.md](docs/new-agent-prompt.md). Also [ROADMAP.md](ROADMAP.md) (history and results tables) and [docs/guide-line-stop-load-plan.md](docs/guide-line-stop-load-plan.md).
 
-## 0g. Checkpoint 2026-12-04: next-5 step 2, save and reopen a project (branch `step2-project-file`, not pushed)
+## 0g. Checkpoint 2026-12-04: next-5 step 2, save and reopen a project (branch `step2-project-file`, draft PR #7)
 
 - **"Save project" / "Open project"** in the Dataset Tree. One file, `loadcalc-project.v1`, about 1.2 MB for 1885S. Format, refusals and restore order: AGENT-SPEC 6.8.
 - **Store additions** (each checked, none writes raw storage from outside): `ProjectDataStore.restoreProfile` and `checkRestorableProfile`; the review store's `exportDatasetReview`, `importDatasetReview` and `checkSavedDatasetReview` (one model's receipts; other models' stay); `AccuracySettingsStore.replace`; `parseJsonBytes` exported from `tree-panel-dataset-load.js`; the e2e harness also returns its Run controller and EventBus.
