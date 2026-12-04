@@ -10,7 +10,7 @@ import {
   topologyEditTableValveCatalogueLabel,
 } from '../topology-edit/table/topology-edit-table-valve-catalogue.js';
 
-const EDITABLE_TYPES = new Set(['PIPE', 'VALVE', 'TEE']);
+export const EDITABLE_TYPES = new Set(['PIPE', 'VALVE', 'TEE']);
 
 export function renderTopologyEditTableEngineeringEditor(
   row,

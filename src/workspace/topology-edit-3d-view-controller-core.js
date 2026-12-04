@@ -25,6 +25,7 @@ import {
 } from './viewport-presentation/topology-edit-presentation-contract.js';
 import { TopologyEditPresentationRuntime } from './viewport-presentation/topology-edit-presentation-runtime.js';
 import { TopologyEditPresentationToolbar } from './viewport-presentation/topology-edit-presentation-toolbar.js';
+import { topologyEditCommandFailureText } from './topology-edit/topology-edit-command-words.js';
 
 const PRESENTATION_ACTIONS = topologyEditPresentationActions();
 const DIMENSION_AUTHORITY = createDimensionAuthority({ branchInheritance: { enabled: true, allowedComponentTypes: ['TEE', 'OLET'] } });
@@ -236,7 +237,7 @@ export class TopologyEdit3DViewController {
       this.refreshView(this.session.currentTopology());
       this.setStatus(`${intent.commandType} accepted at session version ${this.session.journal.sessionVersion}.`);
       return transition;
-    } catch (error) { this.setStatus(`Command failed: ${error instanceof Error ? error.message : String(error)}`); }
+    } catch (error) { this.setStatus(topologyEditCommandFailureText(error)); }
   }
   undo() {
     if (!this.session?.canUndo()) return;
