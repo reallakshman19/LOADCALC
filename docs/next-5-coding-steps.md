@@ -135,6 +135,16 @@ Limits: only the bundled piping class, weight and material map masters can be sa
 
 **Done when:** the round-trip test passes, and an edit in 3D is followed by "out of date" in Load Calc, every time.
 
+**Status (2026-12-04):** built on branch `step4-3d-roundtrip` (HANDOVER checkpoint 0i); not pushed yet. Spec: AGENT-SPEC 6.10.
+- The round-trip test (`tests/e2e-1885s-3d-edit-roundtrip.test.mjs`) passes. It is in `tests/`, not `tests/e2e/`, because helpers there are not test files.
+- What it found, each fixed with its own commit and test:
+  - **Supports moved on every commit.** The writeback snapped each support to its resolved node, so moving one pipe moved 34 of 36 support sites on 1885S, by up to 375 mm. Now a support moves only when its own node moved, by that node's displacement.
+  - **The Run was refused after a commit**, with "Accepted enrichment records are stale", while the bar showed Enrichment done. Enrichment is now next with "Re-check values" and says which button to press.
+  - **A refused move showed a code.** It now says how many supports sit on that pipe and what to do instead. Rows with no editor name the types that can be edited (pipe, valve, tee).
+- The suspects: the draft did not stay at "0 edits" and the selection did not jump, in the test or in the browser. Move +Z is refused (button disabled, with a reason) on any node whose pipes carry a support: 125 of the 169 nodes can be moved on 1885S. "Basis: incomplete" (ROADMAP E1) was not looked into.
+- Still open: the "Professional operations" panel shows "NEEDS_INPUT … edgeId is required." when a node is selected (raw text, there before this step).
+- Pinned numbers: unchanged.
+
 ---
 
 ## Step 5: propose the Line List from the model source
