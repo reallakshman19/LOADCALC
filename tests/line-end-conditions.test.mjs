@@ -51,3 +51,22 @@ test('picks: set, change and clear, with the changes in words', () => {
   assert.equal(result.changes.length, 2);
   assert.throws(() => applyLineEndPicks(saved, rows, { '/L1/B1|HEAD|0,0,0': 'NAILED' }), RangeError);
 });
+
+test('one save for both pickers: no change writes nothing; a bad value is refused in words', async () => {
+  const { saveLineEndPicks, savedLineEndConditions, LINE_END_DECISION_SOURCE } = await import('../src/workspace/routes/line-end-save.js');
+  const { ProjectDataStore } = await import('../src/workspace/project-data/project-data-store.js');
+  const store = new ProjectDataStore();
+  const revision = store.getRuntimeRevision();
+  assert.deepEqual(saveLineEndPicks(store, lineEnds, { '/L1/B2|HEAD|0,9000,0': '' }), { saved: false, changes: [], note: 'No changes.' });
+  assert.equal(store.getRuntimeRevision(), revision, 'nothing written, so the Run stays current');
+  const bad = saveLineEndPicks(store, lineEnds, { '/L1/B2|HEAD|0,9000,0': 'NAILED' });
+  assert.equal(bad.saved, false);
+  assert.match(bad.note, /^Not saved: Unknown line-end condition NAILED\.$/u);
+  const good = saveLineEndPicks(store, lineEnds, { '/L1/B2|HEAD|0,9000,0': 'FIXED' }, { today: '2026-12-04' });
+  assert.equal(good.saved, true);
+  assert.deepEqual(savedLineEndConditions(store), { '/L1/B2|HEAD|0,9000,0': 'FIXED' });
+  const entry = store.getProfile().topology.lineEndConditions;
+  assert.equal(entry.evidence.source, LINE_END_DECISION_SOURCE);
+  assert.equal(entry.evidence.locator, '2026-12-04: L1/B2 HEAD: not set → FIXED');
+  assert.equal(entry.approved, true);
+});

@@ -310,4 +310,15 @@
 [data-role="topology-edit-continuity"] .continuity-row__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
 [data-role="topology-edit-continuity"] .continuity-row__actions small { color: #fbbf24; }
 [data-role="topology-edit-continuity"] .continuity-row__actions select { max-width: 100%; }
+/* Line ends in the panel: the saved value on the row, the picker when selected. */
+[data-role="topology-edit-continuity"] .continuity-line-ends { margin: 0; color: #cbd5e1; }
+[data-role="topology-edit-continuity"] .continuity-row__line-end { justify-self: start; color: #94a3b8; }
+[data-role="topology-edit-continuity"] .continuity-row__line-end[data-tone="ok"] { color: #86efac; }
+[data-role="topology-edit-continuity"] .continuity-row__line-end-pick { display: grid; gap: 4px; padding: 5px 6px; border: 1px dashed #475569; border-radius: 5px; }
+[data-role="topology-edit-continuity"] .continuity-row__line-end-pick label { display: grid; gap: 2px; }
+[data-role="topology-edit-continuity"] .continuity-row__line-end-pick button { justify-self: start; }
+[data-role="topology-edit-continuity"] .continuity-row__line-end-pick small { color: #94a3b8; }
+[data-role="topology-edit-continuity"] .continuity-line-ends-missing { display: grid; gap: 4px; }
+[data-role="topology-edit-continuity"] .continuity-line-ends-missing > p { margin: 0; color: #fecaca; }
+[data-role="topology-edit-continuity"] .continuity-line-ends-missing small { color: #94a3b8; word-break: break-all; }
 .continuity-badge { margin-left: 6px; padding: 0 6px; border-radius: 9px; border: 1px solid #ef4444; color: #fecaca; font-size: 11px; }
