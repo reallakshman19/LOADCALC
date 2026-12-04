@@ -21,7 +21,8 @@ WHERE IT STANDS (2026-12-04)
   - the small-load floor (500 N placeholder);
   - the friction load case (OPE until answered);
   - extra schedule columns (none until answered);
-  - what the 4 open line ends are;
+  - what holds each of the 5 open line ends (3 model boundaries, 2 open
+    ends; 4 line stops run to one of them);
   - the expansion table;
   - guide capacities;
   - which supports have PTFE plates.

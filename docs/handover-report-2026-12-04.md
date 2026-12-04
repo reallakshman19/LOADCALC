@@ -130,7 +130,7 @@ The pinned numbers are in `tests/e2e/expected-1885s.mjs`. Change them only with 
 | Small-load floor | Final pass/fail rule below the floor | 500 N placeholder |
 | Friction load case | Schedule friction from OPE or HYD | OPE |
 | Extra schedule columns | e.g. NPS, elevation, design temperature, Line List document number | none |
-| What the 4 open line ends are | Upper bounds of the thermal push; the PS-12034 finding (about 114 kN if fixed) | unknown, named on Results |
+| What holds each of the 5 open line ends (3 model boundaries, 2 open ends; 4 line stops run to one of them) | Upper bounds of the thermal push; the PS-12034 finding (about 114 kN if fixed) | unknown, named on Results |
 | Filled expansion table | Movement and thermal bounds per material and temperature | α = 1.17×10⁻⁵ for all |
 | Guide lateral capacities | The "guide too close to the elbow" flag | not checked |
 | PTFE slide plates | μ 0.1 where fitted | μ 0.3 everywhere |

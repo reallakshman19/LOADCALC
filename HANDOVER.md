@@ -2,6 +2,18 @@
 
 Written 2026-11-26 for the next agent or engineer, kept up to date since. **Start with [docs/handover-report-2026-12-04.md](docs/handover-report-2026-12-04.md)** (where everything stands, in one place), then [docs/AGENT-SPEC.md](docs/AGENT-SPEC.md), the full specification (rules, pipeline, methods, tests, numbers, gotchas). Next work: [docs/next-5-coding-steps.md](docs/next-5-coding-steps.md) (the earlier [next-3-phases-plan.md](docs/next-3-phases-plan.md) is done). Kickoff prompt for a new agent: [docs/new-agent-prompt.md](docs/new-agent-prompt.md). Also [ROADMAP.md](ROADMAP.md) (history and results tables) and [docs/guide-line-stop-load-plan.md](docs/guide-line-stop-load-plan.md).
 
+## 0f. Checkpoint 2026-12-04: next-5 step 1, line ends set from 3D, and the spec text (branch `step1-line-end-picker-3d`, not pushed)
+
+- **Line-end picker in the 3D "Pipe continuity" panel.** Select an open line end in the panel (or its label in 3D) and the same Fixed / Free / Continues picker as Check Topology appears. Every line-end row shows its saved value; a saved key that no longer matches shows "not found", with a picker to clear it.
+  - One save for both pickers: `src/workspace/routes/line-end-save.js` (`saveLineEndPicks`). Check Topology and the panel give the same Project Data entry (value and evidence). The default evidence source is now "Owner decisions in the line-end review (Check Topology or 3D)".
+  - Inside Load Calc the panel's source is `LoadCalcConsumerController.continuitySourceFor3D()`; the shared picker markup is `lineEndPickerMarkup` in `routes/line-end-review-view.js`.
+  - The panel now keeps the selected row in view after a select or a save (the list is drawn again each time).
+  - Check Topology's line-end summary now counts only line ends in this model, as the panel does; a stale saved key adds "; N saved not found".
+- **Count corrected:** 1885S has **5** line ends to set (3 model boundaries, 2 open ends), not 4. The "4" was the number of line stops that run to one of them (client Line List). Fixed in AGENT-SPEC, the kickoff prompt, the handover report and section 8 below.
+- **Spec text:** AGENT-SPEC sections 5, 6 (6.2 line ends, 6.4, new 6.6 Accuracy and 6.7 schedule), 8, 9, 10, 11 and 13; ROADMAP notes on line ends, the expansion upload card, the Accuracy step and the schedule export.
+- **Checked:** `tests/e2e-1885s-line-end-picker-3d.test.mjs` on 1885S (same 5 line ends in both pickers; a 3D save puts the Run out of date and equals a Check Topology save; "not found" in both). Full suite 349/349 (run twice); after the last small count fix, the line-end and continuity test files were rerun and pass. Lint 0 errors (41 known warnings), build OK. In the browser: set a boundary to Fixed from 3D, then Check Topology showed Fixed and "1 set by you".
+- **Pinned numbers:** unchanged (nothing entered).
+
 ## 0e. Checkpoint 2026-12-04: phases 1–3 merged; handover report and next 5 steps
 
 - PRs #2 (Phase 1), #3 (Phase 2) and #4 (Phase 3) are merged to `main`. No PR is open.
@@ -289,7 +301,7 @@ The repo also registers `EMPIRICAL_RESTRAINT_NETWORK_V1/V2` (guide/line stop the
 4. Which supports have PTFE slide plates (μ 0.1, versus 0.3 default)? (Blank support types: resolved 2026-11-26.)
 5. ~~Wind/seismic g-factors, if wanted.~~ Skipped by the owner 2026-11-30.
 6. A CAESAR II (or other) result for 1885S, to measure the 90 % target for real. Owner agreed 2026-11-30; file to come.
-7. The filled expansion table, and what the 4 open line ends are: "later" (owner, 2026-11-30).
+7. The filled expansion table, and what holds each of the 5 open line ends (3 model boundaries, 2 open ends; 4 line stops run to one of them on the client Line List): "later" (owner, 2026-11-30). Both are entered in the app (phase 1).
 
 ## 9. Gotchas
 - **Agent tooling:**
