@@ -179,7 +179,7 @@ function resolutionTable(derived) {
 function sourceBinding(snapshot, sourceModel, derived) {
   return `<section class="nfe-panel"><header><div><span class="panel-eyebrow">SOURCE BINDING</span><h3>${snapshot.stale ? 'Accepted records are stale' : 'Exact source custody'}</h3></div></header>
     <dl><dt>Current source</dt><dd><code>${escape(sourceModel?.semanticHash || 'NOT_LOADED')}</code></dd><dt>Accepted source</dt><dd><code>${escape(snapshot.boundSourceSemanticHash || 'NOT_BOUND')}</code></dd><dt>Sidecar hash</dt><dd><code>${escape(derived.sidecar?.semanticHash || 'NOT_AVAILABLE')}</code></dd><dt>Projection hash</dt><dd><code>${escape(derived.projection?.semanticHash || 'NOT_CREATED')}</code></dd></dl>
-    ${snapshot.stale ? '<button type="button" data-enrichment-rebind>Exact-match revalidate and rebind</button>' : ''}<p>No accepted record is silently rebound after a dataset change.</p>
+    ${snapshot.stale ? '<button type="button" data-enrichment-rebind title="Each accepted value is checked against the model loaded now by exact match; nothing is changed if any does not match.">Re-check accepted values</button>' : ''}<p>No accepted record is silently rebound after a dataset change.</p>
   </section>`;
 }
 
@@ -255,7 +255,7 @@ function bind(container, sourceModel, derived, onChanged) {
     }
     if (event.target.closest('[data-enrichment-clear]')) return attempt(() => nonFeaEnrichmentStore.clear(), onChanged);
     if (event.target.closest('[data-enrichment-export]')) return attempt(() => downloadSidecar(container.ownerDocument, derived.sidecar), onChanged, false);
-    if (event.target.closest('[data-enrichment-rebind]')) return attempt(() => rebind(sourceModel), onChanged);
+    if (event.target.closest('[data-enrichment-rebind]')) return attempt(() => recheckAcceptedValues(sourceModel), onChanged);
   });
   container.querySelector('[data-enrichment-import]')?.addEventListener('change', async (event) => {
     const file = event.target.files?.[0];
@@ -344,7 +344,8 @@ function reviewFittingWeights(documentRef, onChanged) {
   });
 }
 
-function rebind(sourceModel) {
+/** "Re-check accepted values": exact-match revalidation, then rebind to the model loaded now. */
+export function recheckAcceptedValues(sourceModel) {
   if (!sourceModel) throw new TypeError('An active source model is required.');
   const snapshot = nonFeaEnrichmentStore.getSnapshot();
   const sidecar = createNonFeaEnrichmentSidecar({ sourceSemanticHash: sourceModel.semanticHash, records: snapshot.acceptedRecords });
