@@ -120,6 +120,9 @@ export function applyCanonicalTopologyToWorkspaceEntities(dataset, baseCanonical
 
   const entitiesById = new Map(dataset.entities.map((entity) => [entity.entityId, entity]));
   const nodePositionById = new Map(editedCanonicalTopology.nodes.map((node) => [node.id, node.position]));
+  const baseNodePositionById = new Map((baseCanonicalTopology?.nodes || []).map((node) => [node.id, node.position]));
+  // How far a node moved in this edit; null when it did not move (or is new).
+  const nodeDisplacement = (nodeId) => displacement(baseNodePositionById.get(nodeId), nodePositionById.get(nodeId));
   const baseEdgesById = new Map((baseCanonicalTopology?.edges || []).map((edge) => [edge.id, edge]));
 
   const touchedEntityIds = new Set();
@@ -154,22 +157,30 @@ export function applyCanonicalTopologyToWorkspaceEntities(dataset, baseCanonical
 
   // Junctions follow their resolved node's position (component center only;
   // junction entities are never created/deleted by the 7 native commands).
+  // A junction none of whose nodes moved keeps its source center.
   editedCanonicalTopology.junctions.forEach((junction) => {
     const entity = junction.componentKey ? entitiesById.get(junction.componentKey) : null;
     if (!entity) return;
+    if (!junction.nodeIds.some((nodeId) => nodeDisplacement(nodeId))) return;
     const positions = junction.nodeIds.map((nodeId) => nodePositionById.get(nodeId)).filter(Boolean);
     if (!positions.length) return;
     const center = averagePoint(positions);
     result.set(entity.entityId, patchGeometryCenter(entity, center, editSessionId));
   });
 
-  // Supports translate with their resolved node.
+  // Supports translate with their resolved node: by the node's displacement,
+  // and only when that node moved. A support sits along its pipe, not on the
+  // node, so writing the node's position would drag every support onto a
+  // pipe end on any commit (next-5 step 4 found up to 375 mm on 1885S).
   editedCanonicalTopology.supports.forEach((support) => {
     const entity = support.entityId ? entitiesById.get(support.entityId) : null;
     if (!entity || !support.nodeId) return;
-    const newPosition = nodePositionById.get(support.nodeId);
-    if (!newPosition) return;
-    result.set(entity.entityId, patchGeometryCenter(entity, newPosition, editSessionId));
+    const delta = nodeDisplacement(support.nodeId);
+    if (!delta) return;
+    const point = entity.properties?.geometry?.center || entity.properties?.geometry?.start;
+    if (!point) return;
+    const moved = { x: point.x + delta.x, y: point.y + delta.y, z: point.z + delta.z };
+    result.set(entity.entityId, patchGeometryCenter(entity, moved, editSessionId));
   });
 
   return [...result.values()];
@@ -484,6 +495,12 @@ function deriveEditEntityId(dataset, editSessionId, edgeId) {
 }
 
 function midpoint(a, b) { return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, z: (a.z + b.z) / 2 }; }
+function displacement(from, to) {
+  if (!from || !to) return null;
+  const delta = { x: to.x - from.x, y: to.y - from.y, z: to.z - from.z };
+  return delta.x === 0 && delta.y === 0 && delta.z === 0 ? null : delta;
+}
+
 function averagePoint(points) {
   const sum = points.reduce((acc, point) => ({ x: acc.x + point.x, y: acc.y + point.y, z: acc.z + point.z }), { x: 0, y: 0, z: 0 });
   return { x: sum.x / points.length, y: sum.y / points.length, z: sum.z / points.length };

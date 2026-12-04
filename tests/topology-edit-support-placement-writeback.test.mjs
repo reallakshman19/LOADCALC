@@ -185,3 +185,35 @@ test('support placement reopen rejects tampered audit hash without rewriting sou
   );
   assert.equal(dataset.sourceSnapshot.sourceByteHash, 'sha256:immutable-source-bytes');
 });
+
+// next-5 step 4: a commit used to write every support at its canonical node's
+// position (a pipe end), so any 3D Edit commit dragged all supports along
+// their pipes (up to 375 mm on 1885S). A support now moves only with its node,
+// by the node's displacement.
+function withNodeMoved(base, nodeId, dz) {
+  return {
+    ...base,
+    nodes: base.nodes.map((node) => (node.id === nodeId ? { ...node, position: { ...node.position, z: node.position.z + dz } } : node)),
+  };
+}
+
+test('a commit keeps a support where it is when its node did not move', () => {
+  const { dataset, canonical: base } = canonicalFixture();
+  const support = base.supports.find((row) => row.entityId === 'support:s1');
+  const host = base.edges.find((edge) => edge.componentKey === 'pipe:p1');
+  const otherNode = [host.fromNodeId, host.toNodeId].find((id) => id !== support.nodeId);
+  assert.ok(otherNode, 'the pipe has a node other than the support\'s');
+  const entities = applyCanonicalTopologyToWorkspaceEntities(dataset, base, withNodeMoved(base, otherNode, 100), 'session:other-node');
+  const written = entities.find((entity) => entity.entityId === 'support:s1');
+  assert.deepEqual(written.properties.geometry.center, { x: 250, y: 0, z: 0 }, 'not moved to a node');
+  assert.equal(written.properties.attributes.TOPOLOGY_EDIT_SESSION_ID, undefined, 'not rewritten at all');
+});
+
+test('a commit moves a support by its node\'s displacement, not onto the node', () => {
+  const { dataset, canonical: base } = canonicalFixture();
+  const support = base.supports.find((row) => row.entityId === 'support:s1');
+  const entities = applyCanonicalTopologyToWorkspaceEntities(dataset, base, withNodeMoved(base, support.nodeId, 100), 'session:support-node');
+  const written = entities.find((entity) => entity.entityId === 'support:s1');
+  assert.deepEqual(written.properties.geometry.center, { x: 250, y: 0, z: 100 });
+  assert.equal(written.properties.attributes.TOPOLOGY_EDIT_SESSION_ID, 'session:support-node');
+});
