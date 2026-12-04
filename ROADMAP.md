@@ -542,7 +542,7 @@ Run completes for EMPTY / OPE / HYD (87.6 / 100.4 / 104.0 kN). Force and moment 
 
 ### Phase 5 — Product polish and release (ongoing)
 - GitHub Pages deploy of `main` as a live demo (the build already uses relative paths). Needs the owner's yes: it publishes the app.
-- Save and reopen a project: model, masters, Project Data, decisions and results in one file. Planned as step 2 of [docs/next-5-coding-steps.md](docs/next-5-coding-steps.md).
+- ~~Save and reopen a project.~~ **Built 2026-12-04 (next-5 step 2, branch `step2-project-file`):** "Save project" and "Open project" in the Dataset Tree. One file (`loadcalc-project.v1`) holds the model as read, the masters (the Line List as accepted values only), Project Data, the accepted values, the Check Topology skips, the Input Check and Accuracy settings. No Run results: Run again after Open. See [docs/AGENT-SPEC.md](docs/AGENT-SPEC.md) section 6.8.
 - ~~Results export: a PDF/XLSX support-load report.~~ **Done 2026-12-03 (PR #4):** the support load schedule on the Results page, exported as CSV, XLSX or a printable A3 page, loads in kN, columns in the owner-approved order. Every export refuses an out-of-date Run or open continuity. See [docs/AGENT-SPEC.md](docs/AGENT-SPEC.md) section 6.7.
 - Upstream sync: a script that diffs this app's files against a newer Advanced_Analysis and reports changed and new dependencies.
 

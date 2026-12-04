@@ -248,6 +248,18 @@ Code in `src/workspace/accuracy/`. It reads the Run's results and changes no loa
   - Every export throws `ScheduleExportBlockedError` for a blocked schedule (out-of-date Run, or open continuity). The Results card disables its three buttons and gives the reasons.
 - Print it in Node: `node benchmarks/checks/1885s-support-load-schedule.mjs --sample`.
 
+### 6.8 Project file: save and reopen (next-5 step 2, 2026-12-04)
+- "Save project" and "Open project" in the Dataset Tree toolbar (`project-file/project-file-toolbar.js`). Save lists what the file holds before the download.
+- Format `loadcalc-project.v1` (`project-file/project-file-format.js`, pure): seven sections, each with its own check hash:
+  - `model`: the model file exactly as read (UTF-8 text, or base64), its SHA-256 and dataset id. The bytes come from `project-file/dataset-source.js`, which the dataset controller fills on every load.
+  - `masters`: the Line List as accepted (normalised) rows only, never its source rows or file; the bundled piping class, weight and material map by source hash plus a hash of their accepted rows.
+  - `projectData` (profile and origin), `acceptedValues` (the enrichment sidecar), `continuityReview` (this model's Check Topology receipts and the gap limit), `inputCheckSettings`, `accuracySettings`.
+  - No Run results. Pending proposals are not saved (Save warns).
+- Save refuses: no model; a model with 3D edits; the model bytes not in memory (page reloaded); a non-bundled piping class, weight or material map master.
+- Open (`project-file-open.js`) checks everything first and changes nothing if any check fails: section hashes, the model SHA-256 and dataset id, each bundled master rebuilt from the app's own copy to the same hash, Project Data, the sidecar hash, every review receipt's own hash. Then it restores through each store's public functions (`restoreProfile`, `importAcceptedSidecar`, `configure`, `importDatasetReview`, `replace`) and checks again after the app's automatic steps.
+- Gotcha: the master auto-map and normalisers add derived columns (e.g. `convertedBore`) to the source rows they read, so fresh bundled rows are auto-mapped before they are normalised on Open.
+- The sealed input hash changes after Open, because the seal records its time; the sealed content and the schedule rows do not.
+
 ## 7. Directions, signs, units
 - Source frame: +Z is up; lengths in mm, forces in N (the views show kN), temperatures in °C.
 - Restraint table directions are relative to the pipe at the site:
@@ -278,7 +290,7 @@ Project Data is hashed into the Run seal, so any write here puts the Run out of 
 
 ## 9. Tests and checks
 
-- **`npm test`** runs every `tests/*.test.mjs` file (node:test, one process per file) and the scripts in `scripts/check-manifest.json`. Expect all to pass: 349/349 on 2026-12-04 (348 on `main` after phase 3, plus the 3D line-end picker file). The client Line List e2e file counts as passed when it skips.
+- **`npm test`** runs every `tests/*.test.mjs` file (node:test, one process per file) and the scripts in `scripts/check-manifest.json`. Expect all to pass: 350/350 on 2026-12-04 (348 on `main` after phase 3, plus the 3D line-end picker file and the project file test). The client Line List e2e file counts as passed when it skips.
 - **End-to-end** (`tests/e2e/`, about 6 s per run, no browser): `headless-1885s-run.mjs` drives the app's own controllers in the browser benchmark's order.
   - It runs once per process (singleton stores).
   - It records the Run refusal, then skips the 2 continuity dead ends as a test assumption.
@@ -303,6 +315,7 @@ Project Data is hashed into the Run seal, so any write here puts the Run out of 
   - `tests/thermal-expansion-csv.test.mjs`, `tests/guide-capacity-review.test.mjs`.
   - With nothing entered, every pinned e2e number is unchanged.
 - **Accuracy (phase 2):** `tests/accuracy-check.test.mjs`. By hand: `node benchmarks/checks/route-b2-reference.mjs` (B2 beam as a CAESAR-style CSV; all 6 supports within 1 %, a support set 20 % off is flagged) and `benchmarks/checks/1885s-reference-from-run.mjs` (a CSV from the Run itself; `--perturb`, `--untag`).
+- **Project file (next-5 step 2):** `tests/e2e-1885s-project-file.test.mjs` on 1885S: Save, clear every store, Open, Run gives the same sealed content and the same schedule CSV apart from its three seal-time lines; a changed model, a newer file and an unknown master version are refused and change nothing.
 - **Schedule (phase 3):** `tests/support-load-schedule.test.mjs`: the columns add up to the Run totals, the CSV round trip matches, the XLSX values equal the CSV values, and a blocked schedule refuses every export.
 - **Benchmarks:**
   - `node benchmarks/checks/1885s-results-table.mjs [--sample]` rebuilds the ROADMAP results table; it fails if a column does not add up to the Run.

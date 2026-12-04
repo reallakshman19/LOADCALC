@@ -77,6 +77,11 @@ Owner-gated work (the CAESAR II layout, the friction case, extra columns, line e
 
 **Done when:** the round-trip test passes in Node and in the browser, and the owner has seen the file's sections listed.
 
+**Status (2026-12-04):** built on branch `step2-project-file` (HANDOVER checkpoint 0g), not pushed. The round trip passes in Node; Save and Open were checked in the browser on the sample. Two findings:
+- The sealed input hash cannot come out the same after Open: the seal records the time it was made, and Open seals again. The test compares the sealed content without that time, and the schedule CSV with its three seal-time lines ("Run id", "Sealed input hash", "Project Data hash") set aside. Every other byte matches.
+- The schedule's "Project Data hash" is the hash of the profile the Run projects, which carries the seal hash, so it changes at every new seal even when Project Data does not.
+Limits: only the bundled piping class, weight and material map masters can be saved; a model with 3D edits cannot be saved yet; the 3D inline replacement tool needs the Line List file loaded again after Open (its source rows are not saved).
+
 ---
 
 ## Step 3: one source for step states, and guidance in place of error codes

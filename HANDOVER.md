@@ -2,6 +2,14 @@
 
 Written 2026-11-26 for the next agent or engineer, kept up to date since. **Start with [docs/handover-report-2026-12-04.md](docs/handover-report-2026-12-04.md)** (where everything stands, in one place), then [docs/AGENT-SPEC.md](docs/AGENT-SPEC.md), the full specification (rules, pipeline, methods, tests, numbers, gotchas). Next work: [docs/next-5-coding-steps.md](docs/next-5-coding-steps.md) (the earlier [next-3-phases-plan.md](docs/next-3-phases-plan.md) is done). Kickoff prompt for a new agent: [docs/new-agent-prompt.md](docs/new-agent-prompt.md). Also [ROADMAP.md](ROADMAP.md) (history and results tables) and [docs/guide-line-stop-load-plan.md](docs/guide-line-stop-load-plan.md).
 
+## 0g. Checkpoint 2026-12-04: next-5 step 2, save and reopen a project (branch `step2-project-file`, not pushed)
+
+- **"Save project" / "Open project"** in the Dataset Tree. One file, `loadcalc-project.v1`, about 1.2 MB for 1885S. Format, refusals and restore order: AGENT-SPEC 6.8.
+- **Store additions** (each checked, none writes raw storage from outside): `ProjectDataStore.restoreProfile` and `checkRestorableProfile`; the review store's `exportDatasetReview`, `importDatasetReview` and `checkSavedDatasetReview` (one model's receipts; other models' stay); `AccuracySettingsStore.replace`; `parseJsonBytes` exported from `tree-panel-dataset-load.js`; the e2e harness also returns its Run controller and EventBus.
+- **Finding for the owner:** the sealed input hash cannot match after Open, because the seal records its time and Open seals again. The sealed content and every schedule row do match. The schedule's "Project Data hash" line is the projected profile's hash, which includes the seal hash, so it also changes at every new seal.
+- **Checked:** `tests/e2e-1885s-project-file.test.mjs` (3 tests). Full suite 350/350. Lint 0 errors (35 warnings), build OK. In the browser on the sample: Save listed the 7 sections; Open of that file said "Opened" with nothing put back.
+- **Pinned numbers:** unchanged.
+
 ## 0f. Checkpoint 2026-12-04: next-5 step 1, line ends set from 3D, and the spec text (branch `step1-line-end-picker-3d`, draft PR #6)
 
 - **Line-end picker in the 3D "Pipe continuity" panel.** Select an open line end in the panel (or its label in 3D) and the same Fixed / Free / Continues picker as Check Topology appears. Every line-end row shows its saved value; a saved key that no longer matches shows "not found", with a picker to clear it.
