@@ -76,7 +76,7 @@ Today an owner value means editing JSON. The owner said "later", so build the in
    The parse result names its units and cases, and refuses rows it cannot read, listing them rather than skipping them silently.
 2. **Mapping a reference node to a support site.**
    - Use the tag where the reference has one. Otherwise, propose by position (node coordinates within the grouping tolerance), shown for review.
-   - Save approved mappings in Project Data: `benchmark.referenceSupportMapping`.
+   - Save approved mappings (built 2026-12-03 in `accuracy/accuracy-settings-store.js`, not Project Data: Project Data is sealed into the Run, and a mapping changes no load).
    - Load case mapping: EMPTY / OPE / HYD → the reference case names.
 3. **Comparison** (`src/workspace/accuracy/accuracy-comparison.js`, pure). Per support and case:
    - LOADCALC vertical, reference vertical, difference in N and %, and pass if within 10 %.
