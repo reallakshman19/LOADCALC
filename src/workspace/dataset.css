@@ -111,3 +111,50 @@
 .tree-branch__children {
   padding: 2px 0 2px 6px;
 }
+
+/* Save project / Open project (next-5 step 2) */
+.project-file-panel {
+  display: grid;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid #315070;
+  border-radius: 5px;
+  background: #0a1322;
+  font-size: 11px;
+  color: var(--workspace-text);
+}
+
+.project-file-panel[data-tone="problem"] {
+  border-color: #b45309;
+}
+
+.project-file-panel dl {
+  margin: 0;
+}
+
+.project-file-panel dt {
+  font-weight: 700;
+}
+
+.project-file-panel dd {
+  margin: 0 0 4px;
+  color: #cbd5e1;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+
+.project-file-panel strong {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.project-file-panel ul {
+  margin: 0;
+  padding-left: 16px;
+}
+
+.project-file-panel__actions {
+  display: flex;
+  gap: 6px;
+  justify-content: flex-end;
+}
