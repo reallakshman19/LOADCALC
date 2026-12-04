@@ -152,6 +152,12 @@ export function advancedShellStyles() {
     .load-calc-step-heading[data-step-state="done"] { border-left-color: #166534; }
     .load-calc-step-heading[data-step-state="next"] { border-left-color: #fbbf24; }
     .load-calc-step-heading[data-step-state="blocked"] { border-left-color: #991b1b; }
+    .guidance-details { margin-top: 6px; font-size: 11px; color: var(--text-muted, #94a3b8); }
+    .guidance-details > summary { cursor: pointer; }
+    .guidance-details ul { margin: 4px 0 0; padding-left: 16px; }
+    .guidance-lines { list-style: none; margin: 6px 0; padding: 0; }
+    .guidance-lines li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0; }
+    .non-fea-input-check__cause-sentence { margin: 2px 0 4px; font-weight: 600; }
     .empirical-load-calc__advanced { min-width: 0; }
     .empirical-load-calc__advanced[open] { grid-column: 1 / -1; border-top: 1px solid #1e293b; margin-top: 6px; padding-top: 8px; }
     .empirical-load-calc__advanced > summary { list-style: none; }

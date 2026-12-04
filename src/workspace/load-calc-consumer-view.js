@@ -12,6 +12,7 @@ import {
 } from './routes/continuity-review-words.js';
 import { continuityRunJoinsEnabled } from './routes/continuity-run-joins.js';
 import { lineEndReviewMarkup } from './routes/line-end-review-view.js';
+import { plainState } from './workflow/guidance-messages.js';
 import { CONTINUITY_GAP_TYPES } from './topology-edit/topology-edit-continuity-fix.js';
 
 export function renderLoadCalcConsumer(documentRef, state) {
@@ -61,7 +62,7 @@ function headerMarkup(state) {
 
   const sealStatus = commonSeal === 'CURRENT' ? 'ok' : (commonSeal === 'NOT_SEALED' ? 'warn' : 'fail');
   const authSt = authorization.state || 'NOT_CONFIGURED';
-  const authStatus = (authSt === 'EXECUTED_CURRENT' || authSt === 'AUTHORIZED_CURRENT') ? 'ok' : (authSt.includes('AWAITING') || authSt === 'DRAFT_READY' ? 'warn' : 'fail');
+  const authStatus = (authSt === 'EXECUTED_CURRENT' || authSt === 'AUTHORIZED_CURRENT' || authSt === 'EXECUTED_CURRENT_SYSTEM') ? 'ok' : authSt === 'ROUTINE_SYSTEM_READY' ? 'warn' : (authSt.includes('AWAITING') || authSt === 'DRAFT_READY' ? 'warn' : 'fail');
   const resultStatus = freshness === 'CURRENT' ? 'ok' : (freshness === 'NOT_CALCULATED' ? 'warn' : 'fail');
 
   const SEAL_LABELS = { CURRENT: 'Sealed ✓', STALE: 'Seal stale ⚠', NOT_SEALED: 'Not sealed' };
@@ -70,11 +71,13 @@ function headerMarkup(state) {
     DRAFT_READY: 'Ready to authorize', DRAFT_BLOCKED: 'Scenario blocked',
     AUTHORIZED_STALE: 'Stale — re-authorize', EXECUTED_STALE: 'Results stale',
     NOT_CONFIGURED: 'No scenario', AWAITING_AUTHORIZATION: 'Awaiting auth',
+    ROUTINE_SYSTEM_READY: 'Ready to run', EXECUTED_CURRENT_SYSTEM: 'Run current ✓',
   };
   const RESULT_LABELS = { CURRENT: 'Results ready ✓', NOT_CALCULATED: 'Not run yet', STALE: 'Results stale' };
-  const sealLabel  = SEAL_LABELS[commonSeal]   || commonSeal;
-  const authLabel  = AUTH_LABELS[authSt]        || authSt;
-  const resultLabel = RESULT_LABELS[freshness]  || freshness;
+  // Plain words only: a state with no label is still not shown as a code.
+  const sealLabel  = SEAL_LABELS[commonSeal]   || plainState(commonSeal);
+  const authLabel  = AUTH_LABELS[authSt]        || plainState(authSt);
+  const resultLabel = RESULT_LABELS[freshness]  || plainState(freshness);
 
   return `<header class="empirical-load-calc__header">
     <div><span class="panel-eyebrow">GUIDED WORKFLOW</span><h1>Support Load Calculation</h1></div>

@@ -8,7 +8,7 @@
 
 const SEAL_SCOPES = new Set(['COMMON_INPUT', 'H_SEAL_EXPORT']);
 
-const isSealRow = (row) => SEAL_SCOPES.has(row?.scope);
+export const isSealRow = (row) => SEAL_SCOPES.has(row?.scope);
 
 /** The rows that are input problems (to fix before Run). */
 export function inputCheckIssueRows(blockers) {

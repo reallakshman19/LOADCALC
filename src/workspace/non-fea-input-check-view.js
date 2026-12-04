@@ -1,5 +1,6 @@
 import { commonMethodsForImplementation } from '../core/non-fea-method-consumption/index.js';
 import { inputCheckIssueRows, sealNeedsRenewal } from './workflow/input-check-issues.js';
+import { detailsForCheckingMarkup, guidanceActionMarkup, guidanceForRows, plainState } from './workflow/guidance-messages.js';
 import { empiricalLoadCalcScenarioStore } from './engineering-loads/empirical-load-calc-scenario-store.js';
 import { engineeringModelStore } from './engineering-model-store.js';
 import { masterDataController } from './master-data-controller.js';
@@ -139,10 +140,9 @@ function viewMarkup(state) {
     <header class="non-fea-input-check__header">
       <div>
         <div class="non-fea-input-check__title-row">
-          <span class="panel-eyebrow">STEP 5</span>
           <span class="non-fea-input-check__scope">READ-ONLY CHECK</span>
         </div>
-        <h2>Validate Input</h2>
+        <h2>Input Check</h2>
         <p>Resolve the listed issues before calculation. This check does not invent or change engineering values.</p>
       </div>
       ${nextActionMarkup(state)}
@@ -154,10 +154,10 @@ function viewMarkup(state) {
     </section>
 
     <section class="non-fea-input-check__summary">
-      ${metric('Dataset', state.status.source.datasetId || 'NOT_LOADED')}
-      ${metric('Project Data', state.gates.find((row) => row.gateId === 'C_PROJECT_BASIS')?.state || 'NOT_EVALUATED', statusClass(state.gates.find((row) => row.gateId === 'C_PROJECT_BASIS')?.state))}
-      ${metric('Masters', state.gates.find((row) => row.gateId === 'D_MASTER_AUTHORITY')?.state || 'NOT_EVALUATED', statusClass(state.gates.find((row) => row.gateId === 'D_MASTER_AUTHORITY')?.state))}
-      ${metric('Blockers', state.issues.length, state.issues.length ? 'blocked' : 'ready')}
+      ${metric('Dataset', state.status.source.datasetId || 'Not loaded')}
+      ${metric('Calculation Defaults', plainState(state.gates.find((row) => row.gateId === 'C_PROJECT_BASIS')?.state || 'NOT_EVALUATED'), statusClass(state.gates.find((row) => row.gateId === 'C_PROJECT_BASIS')?.state))}
+      ${metric('Masters', plainState(state.gates.find((row) => row.gateId === 'D_MASTER_AUTHORITY')?.state || 'NOT_EVALUATED'), statusClass(state.gates.find((row) => row.gateId === 'D_MASTER_AUTHORITY')?.state))}
+      ${metric('Issues', state.issues.length, state.issues.length ? 'blocked' : 'ready')}
     </section>
 
     ${state.sealNeedsRenewal ? '<p class="non-fea-ready-copy" data-seal-needs-renewal>The sealed input is out of date (an input changed after the last Run). This is not an input problem: Run seals the input again.</p>' : ''}
@@ -190,98 +190,64 @@ function viewMarkup(state) {
   </section>`;
 }
 
-const ROOT_CAUSE_GUIDANCE = Object.freeze({
+/** Longer technical notes, shown under "Details for checking". */
+const ROOT_CAUSE_NOTES = Object.freeze({
   QUALIFICATION_PROFILE_REQUIRED: 'No locked QUALIFIED profile is bound to these methods. This is qualification evidence from your validation programme, so there is no built-in default: load an approved profile set into Project Data under qualificationPolicy.qualificationProfiles, approve it, then select the profile and version. Every other blocker can be cleared and these methods will still not seal until that is supplied.',
   SECTION_COVERAGE_INCOMPLETE: 'Some pipes have no outer diameter and wall thickness. Both come from the Piping Class master, so check that its rows actually match the piping class and bore used by those lines — a loaded master still leaves gaps where nothing matched.',
   FLEXURAL_COVERAGE_INCOMPLETE: 'Some pipes have neither direct flexural rigidity nor both elastic modulus and second moment of area. Resolve FLEXURAL_RIGIDITY directly, or provide both ELASTIC_MODULUS and SECOND_MOMENT_AREA for the common checker to derive EI. Pipe outer diameter and wall thickness alone do not satisfy flexural coverage.',
-  MASS_COVERAGE_INCOMPLETE: 'Some entities still need mass evidence. Pipe section and fluid density proposals are generated automatically from approved masters — if entities remain unresolved they are valves or catalogue fittings not covered by the piping class master. Open Enrichment \u0026amp; Overrides and use "Review fitting weights\u2026" to assign weights for those components, then accept the staged proposals.',
-  MASTER_NOT_READY: 'A required master has no current normalized rows or source hash. Re-apply its column mapping in Import Masters.',
+  MASS_COVERAGE_INCOMPLETE: 'Some entities still need mass evidence. Pipe section and fluid density proposals are generated automatically from approved masters — if entities remain unresolved they are valves or catalogue fittings not covered by the piping class master. Open Enrichment &amp; Overrides and use "Review fitting weights…" to assign weights for those components, then accept the staged proposals.',
+  MASTER_NOT_READY: 'A required master has no current normalized rows or source hash. Re-apply its column mapping in Master Data.',
 });
 
-const ROOT_CAUSE_ACTIONS = Object.freeze({
-  SECTION_COVERAGE_INCOMPLETE: Object.freeze({ tab: 'enrichment', label: 'Open Enrichment & Overrides' }),
-  FLEXURAL_COVERAGE_INCOMPLETE: Object.freeze({ tab: 'enrichment', label: 'Open Enrichment & Overrides' }),
-  MASS_COVERAGE_INCOMPLETE: Object.freeze({ tab: 'enrichment', label: 'Open Enrichment & Overrides' }),
-  MASTER_NOT_READY: Object.freeze({ tab: 'masters', label: 'Open Import Masters' }),
-});
+/** Rows that block the active calculation method (all rows when it is not known). */
+function relevantRows(rows) {
+  const active = activeCalculationMethods();
+  return active
+    ? rows.filter((row) => !row.scope || !METHOD_SCOPES.has(row.scope) || active.has(row.scope))
+    : rows;
+}
 
-/** Project-data cause codes that all route to the same fix action. */
-const PROJECT_DATA_CAUSE_CODES = new Set([
-  'MISSING_VALUE', 'STALE_SOURCE_HASH', 'GRAVITY_BASIS_REQUIRED',
-  'ACTIVE_LOAD_CASES_REQUIRED', 'CONFIGURED_DEFAULT_LEDGER_STALE',
-]);
+/** Coverage codes count unresolved components, not rows. */
+function coverageCounts(coverageProgressByCode) {
+  return Object.fromEntries(Object.entries(coverageProgressByCode || {})
+    .filter(([, progress]) => progress?.consistent && Number.isFinite(progress.unresolvedEntityCount))
+    .map(([code, progress]) => [code, progress.unresolvedEntityCount]));
+}
+
+/** Plain guidance for the rows that are causes (gate roll-ups left out). */
+function causeGuidance(rows, coverageProgressByCode) {
+  return guidanceForRows(
+    relevantRows(rows).filter((row) => row.code && !GATE_STATE_CODES.has(row.code)),
+    { countByCode: coverageCounts(coverageProgressByCode) },
+  );
+}
 
 /**
- * Prominent 1–3 item action strip rendered above the blocker list.
- * Groups related causes into one entry so the user sees "what to click"
- * immediately without reading through the full audit trail.
+ * Prominent 1–3 item action strip above the blocker list: one plain sentence
+ * and one button per item; causes with the same button share an item. The
+ * codes are never shown here (they are under "Details for checking").
  */
 function quickFixStrip(blockers, coverageProgressByCode) {
-  const active = activeCalculationMethods();
-  const relevant = active
-    ? blockers.filter((row) => !row.scope || !METHOD_SCOPES.has(row.scope) || active.has(row.scope))
-    : blockers;
-  const uniqueCodes = [...new Set(
-    relevant.map((r) => r.code || '').filter((c) => c && !GATE_STATE_CODES.has(c)),
-  )];
-  if (uniqueCodes.length === 0) return '';
-
   const items = [];
-  let projectDataAdded = false;
-
-  for (const code of uniqueCodes) {
-    if (PROJECT_DATA_CAUSE_CODES.has(code)) {
-      if (!projectDataAdded) {
-        const pdCodes = uniqueCodes.filter((c) => PROJECT_DATA_CAUSE_CODES.has(c));
-        items.push({
-          icon: '📋',
-          text: `Project Data has unresolved issues: ${pdCodes.join(', ')}`,
-          tab: 'project-data',
-          label: 'Complete Project Data',
-        });
-        projectDataAdded = true;
-      }
-      continue;
+  const byAction = new Map();
+  causeGuidance(blockers, coverageProgressByCode).forEach((line) => {
+    const key = line.action ? JSON.stringify(line.action) : `none:${line.code}`;
+    const existing = byAction.get(key);
+    if (existing) {
+      existing.lines.push(line);
+      return;
     }
-    if (code === 'MASS_COVERAGE_INCOMPLETE') {
-      const progress = coverageProgressByCode?.[code];
-      const n = progress?.unresolvedEntityCount ?? '?';
-      items.push({
-        icon: '⚖️',
-        text: `${n} component${n === 1 ? '' : 's'} still need mass evidence — assign fitting weights for valves and catalogue items`,
-        tab: 'enrichment',
-        label: 'Review Fitting Weights',
-      });
-    } else if (code === 'SECTION_COVERAGE_INCOMPLETE') {
-      const progress = coverageProgressByCode?.[code];
-      const n = progress?.unresolvedEntityCount ?? '?';
-      items.push({ icon: '📐', text: `${n} pipe${n === 1 ? '' : 's'} missing OD / wall thickness`, tab: 'enrichment', label: 'Open Enrichment & Overrides' });
-    } else if (code === 'QUALIFICATION_PROFILE_REQUIRED') {
-      items.push({
-        icon: '🔐',
-        text: 'No locked QUALIFIED profile — create a default one for WEIGHT_AND_GRAVITY + SUSTAINED_REACTIONS',
-        tab: null,
-        label: null,
-        action: 'create-qualification-profile',
-      });
-    } else if (code === 'MASTER_NOT_READY') {
-      items.push({ icon: '📂', text: 'A required master has no normalized rows — re-apply its column mapping', tab: 'masters', label: 'Open Import Masters' });
-    } else if (ROOT_CAUSE_ACTIONS[code]) {
-      const action = ROOT_CAUSE_ACTIONS[code];
-      items.push({ icon: '⚠️', text: `${code.replace(/_/g, ' ')} — resolve to unblock`, tab: action.tab, label: action.label });
-    }
-    if (items.length >= 3) break;
-  }
-
+    const item = { action: line.action, lines: [line] };
+    byAction.set(key, item);
+    items.push(item);
+  });
   if (items.length === 0) return '';
   return `<div class="non-fea-quick-fix" role="region" aria-label="Next steps">
     <strong class="non-fea-quick-fix__title">What to do next</strong>
-    ${items.map((item) => `<div class="non-fea-quick-fix__item">
-      <span class="non-fea-quick-fix__icon" aria-hidden="true">${item.icon}</span>
-      <span class="non-fea-quick-fix__text">${escapeHtml(item.text)}</span>
-      ${item.action
-        ? `<button type="button" class="button non-fea-quick-fix__btn" data-quick-fix-action="${escapeHtml(item.action)}">Create profile →</button>`
-        : `<button type="button" class="button non-fea-quick-fix__btn" data-load-calc-tab="${escapeHtml(item.tab)}">${escapeHtml(item.label)} →</button>`}
+    ${items.slice(0, 3).map((item) => `<div class="non-fea-quick-fix__item" data-guidance-codes="${escapeHtml(item.lines.map((line) => line.code).join(' '))}">
+      <span class="non-fea-quick-fix__icon" aria-hidden="true">⚠️</span>
+      <span class="non-fea-quick-fix__text">${escapeHtml(item.lines.map((line) => line.sentence).join(' '))}</span>
+      ${guidanceActionMarkup(item.action, 'button non-fea-quick-fix__btn')}
     </div>`).join('')}
   </div>`;
 }
@@ -410,12 +376,6 @@ function coverageProgressMarkup(progress, entityMeta) {
     </details>`;
 }
 
-function rootCauseActionMarkup(code) {
-  const action = ROOT_CAUSE_ACTIONS[code];
-  if (!action) return '';
-  return `<button type="button" class="button non-fea-input-check__cause-action" data-load-calc-tab="${escapeHtml(action.tab)}">${escapeHtml(action.label)}</button>`;
-}
-
 function causeLegendMarkup() {
   return `<details class="non-fea-input-check__cause-legend-wrap">
     <summary>Legend: cause types</summary>
@@ -439,8 +399,9 @@ function rootCauseMarkup(rows, active, coverageProgressByCode, entityMeta) {
   const byCode = new Map();
   relevant.forEach((row) => {
     const code = row.code || 'UNSPECIFIED';
-    const entry = byCode.get(code) || { code, count: 0, scopes: new Set() };
+    const entry = byCode.get(code) || { code, count: 0, scopes: new Set(), rows: [] };
     entry.count += 1;
+    entry.rows.push(row);
     if (row.scope) entry.scopes.add(row.scope);
     byCode.set(code, entry);
   });
@@ -464,13 +425,14 @@ function rootCauseMarkup(rows, active, coverageProgressByCode, entityMeta) {
     <ul>${causes.map((entry) => {
     const kind = entry.scopes.size > 1 ? 'shared' : 'single';
     const scopeList = [...entry.scopes].join(', ');
+    const guidance = guidanceForRows(entry.rows, { countByCode: coverageCounts(coverageProgressByCode) })[0];
     const scopeText = entry.scopes.size === 0 ? 'global' : entry.scopes.size === 1 ? `1 scope (${scopeList})` : `${entry.scopes.size} scopes (${scopeList})`;
     return `<li data-root-cause-code="${escapeHtml(entry.code)}" data-cause-kind="${kind}">
       <span class="non-fea-input-check__cause-kind">${kind === 'shared' ? 'SHARED CAUSE' : 'SINGLE CAUSE'}</span>
-      <code>${escapeHtml(entry.code)}</code> — ${scopeText}.
+      <p class="non-fea-input-check__cause-sentence">${escapeHtml(guidance.sentence)}</p>
       ${coverageProgressMarkup(coverageProgressByCode?.[entry.code], entityMeta)}
-      <p>${ROOT_CAUSE_GUIDANCE[entry.code] || 'Resolve this cause to clear every affected scope listed against it.'}</p>
-      ${rootCauseActionMarkup(entry.code)}
+      ${guidanceActionMarkup(guidance.action, 'button non-fea-input-check__cause-action')}
+      ${detailsForCheckingMarkup([`<code>${escapeHtml(entry.code)}</code> — ${escapeHtml(scopeText)}.`, ROOT_CAUSE_NOTES[entry.code] || ''])}
     </li>`;
   }).join('')}</ul>
   </div>`;
@@ -534,26 +496,22 @@ function blockerSummaryMarkup(rows, coverageProgressByCode, entityMeta) {
 function nextActionMarkup(state) {
   const blockedGate = state.gates.find((row) => row.state !== 'READY');
   const actions = {
-    A_SOURCE_MODEL: ['data-load-calc-import', 'Import JSON'],
-    B_TOPOLOGY_POS: ['data-load-calc-tab="3d"', 'Fix Topology'],
-    C_PROJECT_BASIS: ['data-load-calc-tab="project-data"', 'Complete Project Data'],
-    D_MASTER_AUTHORITY: ['data-load-calc-tab="masters"', 'Import Masters'],
-    E_ENRICHMENT: ['data-load-calc-tab="enrichment"', 'Review Enrichment'],
+    A_SOURCE_MODEL: ['data-load-calc-import', 'Import a model'],
+    B_TOPOLOGY_POS: ['data-load-calc-tab="topology"', 'Open Check Topology'],
+    C_PROJECT_BASIS: ['data-load-calc-tab="project-data"', 'Open Calculation Defaults'],
+    D_MASTER_AUTHORITY: ['data-load-calc-tab="masters"', 'Open Master Data'],
+    E_ENRICHMENT: ['data-load-calc-tab="enrichment"', 'Open Enrichment & Overrides'],
     F_METHOD_READINESS: ['data-load-calc-tab="method-basis"', 'Review Method Readiness'],
     G_QUALIFICATION: ['data-load-calc-tab="method-basis"', 'Review Qualification'],
-    H_SEAL_EXPORT: ['data-load-calc-tab="seal-export"', 'Seal Validated Input'],
+    // Run seals the input again; a stale seal is not an input problem.
+    H_SEAL_EXPORT: ['data-load-calc-tab="verify"', 'Go to Run'],
   };
-  const [attribute, label] = actions[blockedGate?.gateId] || ['data-load-calc-tab="verify"', 'Continue to Run Calc'];
-  // Build a compact cause hint for the gate in focus
-  const gateCauseCodes = state.blockers.length
-    ? [...new Set(state.blockers
-      .filter((r) => !r.scope || GATE_LABELS[blockedGate?.gateId] || !METHOD_SCOPES.has(r.scope))
-      .map((r) => r.code || '').filter((c) => c && !GATE_STATE_CODES.has(c)))]
-      .slice(0, 3).join(', ')
-    : '';
+  const [attribute, label] = actions[blockedGate?.gateId] || ['data-load-calc-tab="verify"', 'Go to Run'];
+  // The first cause in plain words (codes stay under "Details for checking").
+  const hint = causeGuidance(inputCheckIssueRows(state.blockers), state.coverageProgressByCode)[0]?.sentence || '';
   return `<div class="non-fea-input-check__actions">
     <button type="button" class="button button--primary" ${attribute}>${escapeHtml(label)}</button>
-    ${gateCauseCodes ? `<span class="non-fea-input-check__action-hint">${escapeHtml(gateCauseCodes)}</span>` : ''}
+    ${hint ? `<span class="non-fea-input-check__action-hint">${escapeHtml(hint)}</span>` : ''}
   </div>`;
 }
 
