@@ -8,6 +8,7 @@ import {
   renderEngineeringLoadPane,
   renderLoadCalcConsumer,
   renderLoadCalcTopologyPane,
+  refreshStepStatesOnPage,
 } from './load-calc-current-system-view.js';
 import { classifyLoadCalcResultPresentation } from './load-calc-result-presentation.js';
 import { masterDataController } from './master-data-controller.js';
@@ -54,7 +55,9 @@ import { CONTINUITY_GATE_CODES } from './routes/continuity-run-gate.js';
 import { LINE_END_CONDITIONS_PATH } from './routes/line-end-conditions.js';
 import { saveLineEndPicks, savedLineEndConditions } from './routes/line-end-save.js';
 import { continuityUsedLine } from './routes/continuity-review-words.js';
-import { renderAccuracyPane } from './accuracy/accuracy-view.js';
+import { hasAccuracyReference, renderAccuracyPane } from './accuracy/accuracy-view.js';
+import { buildStepStates, stepForTab, stepHeadingMarkup } from './workflow/step-states.js';
+import { inputCheckIssueRows } from './workflow/input-check-issues.js';
 import { applyLoadCaseMappingPicks, applyReferenceMappingPicks } from './accuracy/reference-mapping.js';
 import { accuracySettingsStore } from './accuracy/accuracy-settings-store.js';
 import { runResultState } from './engineering-loads/support-load-summary.js';
@@ -573,6 +576,14 @@ export class LoadCalcConsumerController {
     const authorizationState = engineeringModelStore.getEmpiricalAuthorizationState();
     const currentCommonInputExecution = engineeringModelStore.getCurrentCommonInputExecution();
     const topologyCheck = this.topologyCheck;
+    const workflowReadiness = createWorkflowReadiness(this.context, topologyCheck);
+    // One source for every step's state (step bar and page headings).
+    const stepStates = buildStepStates({
+      readiness: workflowReadiness,
+      runState: runResultState(engineeringModelStore.getDistribution()),
+      accuracyReferenceLoaded: hasAccuracyReference(),
+    });
+    this.stepStates = stepStates;
     const view = renderLoadCalcConsumer(this.rootElement.ownerDocument, {
       activeTab: this.activeTab,
       currentWorkflowStepId: this.currentWorkflowStepId,
@@ -585,11 +596,14 @@ export class LoadCalcConsumerController {
       routePartitionModel: engineeringModelStore.getRoutePartitionModel(),
       empiricalScenarioState: empiricalLoadCalcScenarioStore.getSnapshot(),
       commonInputState: nonFeaCommonInputStore.getSnapshot(),
-      workflowReadiness: createWorkflowReadiness(this.context, topologyCheck),
+      workflowReadiness,
+      stepStates,
       topologyCheck,
     });
     this.rootElement.replaceChildren(view);
     const pane = view.querySelector('[data-load-calc-pane]');
+    // The step page's heading line: the same state and sentence as its step on the bar.
+    pane?.insertAdjacentHTML?.('beforebegin', stepHeadingMarkup(stepForTab(stepStates, this.activeTab)));
     if (this.activeTab === 'loads') {
       renderEngineeringLoadPane(
         pane,
@@ -777,6 +791,18 @@ export class LoadCalcConsumerController {
     };
   }
 
+  /** Recomputes the step states and puts them on the bar and heading, without drawing the page again. */
+  refreshStepStates() {
+    const stepStates = buildStepStates({
+      readiness: createWorkflowReadiness(this.context, this.topologyCheck),
+      runState: runResultState(engineeringModelStore.getDistribution()),
+      accuracyReferenceLoaded: hasAccuracyReference(),
+    });
+    this.stepStates = stepStates;
+    refreshStepStatesOnPage(this.rootElement, stepStates, stepHeadingMarkup(stepForTab(stepStates, this.activeTab)));
+    return stepStates;
+  }
+
   async renderDeferredPane(tab, pane, revision) {
     try {
       const empiricalState = {
@@ -818,7 +844,11 @@ export class LoadCalcConsumerController {
         if (revision === this.renderRevision) renderAccuracyPane(pane, () => this.accuracyInput());
       } else if (tab === 'preflight') {
         const { renderEmpiricalPreflightView } = await import('./empirical-preflight-view.js');
-        if (revision === this.renderRevision) renderEmpiricalPreflightView(pane, this.context);
+        if (revision === this.renderRevision) {
+          renderEmpiricalPreflightView(pane, this.context);
+          // The page has just checked the inputs again: show that on the bar and heading too.
+          this.refreshStepStates();
+        }
       } else if (tab === 'project-data') {
         const { renderProjectDataView } = await import('./project-data/project-data-view.js');
         if (revision === this.renderRevision) renderProjectDataView(pane, () => this.render());
@@ -992,6 +1022,8 @@ export class LoadCalcConsumerController {
       </li>`;
     }
 
+    // The Run step's state, from the one step-state builder (not a count of these gates).
+    const runStep = this.stepStates?.steps.find((step) => step.id === 'run') || null;
     const sealBtn = !sealOk && !routineRunReady
       ? `<button class="verify-gate__action" data-seal-inputs title="Optional explicit audit seal">→ Seal for audit</button>`
       : '';
@@ -1010,8 +1042,8 @@ export class LoadCalcConsumerController {
           <div class="verify-gates-col">
             <div class="verify-section-header">
               <h2>Readiness Gates</h2>
-              <span class="verify-progress" data-ok="${loadsOk && effectiveSealOk && authOk}">
-                ${[datasetOk, loadsOk, effectiveSealOk, authOk].filter(Boolean).length} / 4 passing
+              <span class="verify-progress" data-ok="${['next', 'done'].includes(runStep?.state)}" title="${esc(runStep?.sentence || '')}">
+                ${esc(runStep?.status || '')}
               </span>
             </div>
             <ul class="verify-checklist">
@@ -1115,7 +1147,7 @@ export function currentFrictionLoads(distribution) {
  * values or changes the stores that own engineering readiness and authority.
  */
 
-function createWorkflowReadiness(context, topologyCheck) {
+export function createWorkflowReadiness(context, topologyCheck) {
   const supportSites = engineeringModelStore.getSupportSiteModel();
   const routes = engineeringModelStore.getRoutePartitionModel();
   const distribution = engineeringModelStore.getDistribution();
@@ -1155,6 +1187,7 @@ function createWorkflowReadiness(context, topologyCheck) {
     topologyCheckReady: topologyReady
       && topologyBlockerCount === 0
       && topologyCheck?.state !== 'NOT_AVAILABLE',
+    topologyCheckState: topologyCheck?.state || 'NOT_AVAILABLE',
     projectDataReady: pdBlockerCodes.length === 0 && projectDataCheck.valid,
     projectDataActionCount: pdBlockerCount,
     projectDataBlockerCodes: pdBlockerCodes,
@@ -1249,7 +1282,8 @@ export function runInputFailureSentence(code, message = '') {
 
 function safeValidationBlockerCount() {
   try {
-    return createCurrentNonFeaWorkspaceStatusProjection()?.blockers?.length || 0;
+    // Input problems only; a seal that must be made again is the Run's job.
+    return inputCheckIssueRows(createCurrentNonFeaWorkspaceStatusProjection()?.blockers).length;
   } catch {
     return 0;
   }
@@ -1298,7 +1332,8 @@ function safeEnrichmentUnresolvedCount() {
   try {
     const projection = createCurrentNonFeaWorkspaceStatusProjection();
     const entityIds = new Set();
-    for (const method of (projection?.methodRows ?? [])) {
+    // The same rows the Input Check page reads (status.commonInput.methodRows).
+    for (const method of (projection?.commonInput?.methodRows ?? [])) {
       for (const req of (method.coverageRequirements ?? [])) {
         if (req.code !== 'MASS_COVERAGE_INCOMPLETE') continue;
         for (const token of (req.missing ?? [])) {

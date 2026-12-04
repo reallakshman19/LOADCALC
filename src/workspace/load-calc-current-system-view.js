@@ -385,10 +385,7 @@ function convergeFiveStepWorkflow(section, state) {
     indexNode.textContent = String(index + 1);
     labelNode.textContent = step.label;
   });
-  normalizeTopologyStatus(workflow, state);
-  normalizeCalculationDefaultsStatus(workflow, state);
-  normalizeEnrichmentStatus(workflow, state);
-  normalizeOneClickRunStatus(workflow, state);
+  applyStepStates(workflow, state);
 
   const advanced = workflow.querySelector('details.empirical-load-calc__advanced');
   const summary = advanced?.querySelector('summary.empirical-load-calc__workflow-step');
@@ -425,160 +422,31 @@ function convergeFiveStepWorkflow(section, state) {
   }
 }
 
-function normalizeTopologyStatus(workflow, state) {
-  const button = workflow.querySelector(
-    'button.empirical-load-calc__workflow-step[data-load-calc-tab="topology"]',
-  );
-  const status = button?.querySelector('.empirical-load-calc__workflow-status');
-  if (!button || !status) return;
-  const readiness = state?.workflowReadiness || {};
-  if (readiness.datasetReady !== true) {
-    button.dataset.stepState = 'pending';
-    status.textContent = 'After import';
-    return;
-  }
-  const blockers = readiness.topologyBlockerCount ?? 0;
-  const openReview = readiness.topologyOpenReviewCount ?? 0;
-  const skipped = readiness.topologySkippedCount ?? 0;
-  const continuityOpen = readiness.topologyContinuityOpenCount ?? 0;
-  // Only pipe continuity problems: each is fixed or skipped by the user.
-  if (blockers > 0 && continuityOpen === blockers) {
-    button.dataset.stepState = 'ready';
-    status.textContent = `${continuityOpen} to fix or skip`;
-    return;
-  }
-  // Blockers = hard failures (structural topology not valid)
-  if (blockers > 0) {
-    button.dataset.stepState = 'ready';
-    status.textContent = `${blockers} blocker${blockers === 1 ? '' : 's'}`;
-    return;
-  }
-  // Open (unreviewed, unskipped) semantic reviews — user must act
-  if (openReview > 0) {
-    button.dataset.stepState = 'ready';
-    status.textContent = `${openReview} to review`;
-    return;
-  }
-  // Only skipped findings — not blocking, just acknowledged
-  if (skipped > 0) {
-    button.dataset.stepState = 'complete';
-    status.textContent = `${skipped} skipped`;
-    return;
-  }
-  // All clear
-  button.dataset.stepState = 'complete';
-  status.textContent = 'Done';
+/**
+ * Every numbered step's state, count and status from the one step-state
+ * builder (workflow/step-states.js); the bar keeps no counters of its own.
+ */
+/** Puts fresh step states on a page already drawn (the bar and the step heading). */
+export function refreshStepStatesOnPage(root, stepStates, headingMarkup) {
+  const workflow = root?.querySelector?.('.empirical-load-calc__workflow');
+  if (workflow) applyStepStates(workflow, { stepStates });
+  const heading = root?.querySelector?.('[data-step-heading]');
+  if (heading && headingMarkup) heading.outerHTML = headingMarkup;
 }
 
-function normalizeCalculationDefaultsStatus(workflow, state) {
-  const button = workflow.querySelector(
-    'button.empirical-load-calc__workflow-step[data-load-calc-tab="project-data"]',
-  );
-  const status = button?.querySelector('.empirical-load-calc__workflow-status');
-  if (!button || !status) return;
-  const readiness = state?.workflowReadiness || {};
-  if (readiness.datasetReady !== true) {
-    button.dataset.stepState = 'pending';
-    status.textContent = 'After import';
-    return;
-  }
-  if (readiness.topologyCheckReady !== true) {
-    button.dataset.stepState = 'pending';
-    status.textContent = 'After topology';
-    return;
-  }
-  // Use projectDataBlockerCodes (live projection, real hashes) so STALE_SOURCE_HASH
-  // is correctly detected. Falls back to the null-hash count before checker has run.
-  const pdCodes = readiness.projectDataBlockerCodes ?? [];
-  const hasCodes = pdCodes.length > 0;
-  // Pre-checker: fall back to projectDataActionCount (null-hash validation)
-  const preCheckerIssues = !readiness.validationEvaluated && (readiness.projectDataActionCount ?? 0);
-  const allClear = !hasCodes && !preCheckerIssues;
-
-  const active = state?.activeTab === 'project-data';
-  if (allClear) {
-    button.dataset.stepState = active ? 'current' : 'complete';
-    status.textContent = 'Done';
-    return;
-  }
-
-  button.dataset.stepState = active ? 'current' : 'ready';
-  if (hasCodes) {
-    const hasMissing = pdCodes.includes('MISSING_VALUE');
-    const hasStale = pdCodes.includes('STALE_SOURCE_HASH');
-    if (hasMissing && hasStale) {
-      status.textContent = `${pdCodes.length} issues`;
-    } else if (hasStale) {
-      status.textContent = 'Source stale';
-    } else if (hasMissing) {
-      status.textContent = 'Fields missing';
-    } else {
-      status.textContent = `${pdCodes.length} issue${pdCodes.length === 1 ? '' : 's'}`;
-    }
-  } else {
-    const n = preCheckerIssues || 0;
-    status.textContent = n > 0 ? `${n} issue${n === 1 ? '' : 's'}` : 'Issues';
-  }
+function applyStepStates(workflow, state) {
+  const steps = state?.stepStates?.steps || [];
+  LOAD_CALC_PRIMARY_WORKFLOW_V1.forEach((row) => {
+    const button = workflow.querySelector(`button.empirical-load-calc__workflow-step${row.selector}`);
+    const status = button?.querySelector('.empirical-load-calc__workflow-status');
+    const step = steps.find((candidate) => candidate.id === row.id);
+    if (!button || !status || !step) return;
+    button.dataset.stepState = step.state;
+    button.dataset.stepCount = String(step.count);
+    button.title = step.sentence;
+    status.textContent = step.status;
+  });
 }
-
-function normalizeEnrichmentStatus(workflow, state) {
-  const button = workflow.querySelector(
-    'button.empirical-load-calc__workflow-step[data-load-calc-tab="enrichment"]',
-  );
-  const status = button?.querySelector('.empirical-load-calc__workflow-status');
-  if (!button || !status) return;
-  const readiness = state?.workflowReadiness || {};
-  if (readiness.datasetReady !== true) {
-    button.dataset.stepState = 'pending';
-    status.textContent = 'After import';
-    return;
-  }
-  if (readiness.masterDataReady !== true) {
-    button.dataset.stepState = 'pending';
-    status.textContent = 'After masters';
-    return;
-  }
-
-  // enrichmentUnresolvedCount is null when clear; a number when MASS_COVERAGE is blocked.
-  const unresolved = readiness.enrichmentUnresolvedCount ?? null;
-  const active = state?.activeTab === 'enrichment';
-
-  if (unresolved === null) {
-    button.dataset.stepState = active ? 'current' : 'complete';
-    status.textContent = 'Done';
-    return;
-  }
-
-  button.dataset.stepState = active ? 'current' : 'ready';
-  status.textContent = `${unresolved} unresolved`;
-}
-
-function normalizeOneClickRunStatus(workflow, state) {
-  if (state?.empiricalScenarioState?.calculationEligible === true) return;
-  if (state?.workflowReadiness?.resultsCurrent === true) return;
-  const button = workflow.querySelector(
-    'button.empirical-load-calc__workflow-step[data-load-calc-tab="verify"]',
-  );
-  const status = button?.querySelector('.empirical-load-calc__workflow-status');
-  if (!button || !status) return;
-  const pipeGate = continuityGate(state);
-  if (pipeGate.blocked) {
-    button.dataset.stepState = 'blocked';
-    status.textContent = `Blocked: ${pipeGate.openCount}`;
-    return;
-  }
-  if (!isRoutineRunAttemptAvailable(state)) return;
-  const active = state?.activeTab === 'verify';
-  const inputGate = runInputGate(state);
-  if (inputGate.blocked) {
-    button.dataset.stepState = 'blocked';
-    status.textContent = inputGate.issueCount > 0 ? `Blocked: ${inputGate.issueCount}` : 'Blocked';
-    return;
-  }
-  button.dataset.stepState = active ? 'current' : 'ready';
-  status.textContent = isRoutineRunReady(state?.commonInputState) ? 'Ready' : 'One-click';
-}
-
 
 function currentSystemExecutionMarkup(execution, distribution) {
   const retention = execution?.explicitMomentRetention || null;

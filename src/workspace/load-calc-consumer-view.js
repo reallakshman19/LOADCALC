@@ -83,7 +83,7 @@ function headerMarkup(state) {
       <span data-pill-status="${authStatus}">${escapeHtml(authLabel)}</span>
       <span data-pill-status="${resultStatus}">${escapeHtml(resultLabel)}</span>
     </div>
-    ${workflowMarkup(state, runAction)}
+    ${workflowMarkup(state)}
     <div class="empirical-load-calc__actions">
       <button type="button" class="button button--primary" 
         ${runAction.eligible ? '' : 'disabled'}
@@ -109,9 +109,9 @@ const WORKFLOW_STEPS = Object.freeze([
   Object.freeze({ id: 'accuracy', label: 'Accuracy', tab: 'accuracy' }),
 ]);
 
-function workflowMarkup(state, runAction) {
+function workflowMarkup(state) {
   return `<nav class="empirical-load-calc__workflow" aria-label="Load calculation process">
-    ${WORKFLOW_STEPS.map((step, index) => workflowStep(step, index, state, runAction)).join('')}
+    ${WORKFLOW_STEPS.map((step, index) => workflowStep(step, index, state)).join('')}
     ${advancedToolsTileMarkup(state)}
   </nav>`;
 }
@@ -183,76 +183,26 @@ function advancedToolsTileMarkup(state) {
   </details>`;
 }
 
-function workflowStep(step, index, state, runAction) {
+// The legacy step ids, mapped to the step-state builder's (workflow/step-states.js).
+const STEP_STATE_ID = Object.freeze({
+  import: 'import', topology: 'topology', 'project-data': 'defaults', masters: 'masters',
+  preflight: 'preflight', verify: 'run', loads: 'results', accuracy: 'accuracy',
+});
+
+function workflowStep(step, index, state) {
   const activeStepId = state.currentWorkflowStepId || 'import';
   const active = step.id === activeStepId;
-  const stepState = workflowStepState(step.id, index, activeStepId, state, runAction);
+  // One source: the step-state builder. The page draws its own numbers later.
+  const stepState = state.stepStates?.steps.find((row) => row.id === STEP_STATE_ID[step.id]) || null;
   const action = step.id === 'import'
     ? 'data-load-calc-import'
     : `data-load-calc-tab="${escapeHtml(step.tab)}"`;
   return `<button type="button" class="empirical-load-calc__workflow-step ${active ? 'is-active' : ''}" ${action}
-    data-step-state="${escapeHtml(stepState.state)}" aria-current="${active ? 'step' : 'false'}">
+    data-step-state="${escapeHtml(stepState?.state || 'waiting')}" aria-current="${active ? 'step' : 'false'}"${stepState ? ` title="${escapeHtml(stepState.sentence)}"` : ''}>
     <span class="empirical-load-calc__workflow-index">${index + 1}</span>
     <span class="empirical-load-calc__workflow-label">${escapeHtml(step.label)}</span>
-    <span class="empirical-load-calc__workflow-status">${escapeHtml(stepState.label)}</span>
+    <span class="empirical-load-calc__workflow-status">${escapeHtml(stepState?.status || '')}</span>
   </button>`;
-}
-
-function actionRequiredState(state, count) {
-  return { state, label: `${count} action${count === 1 ? '' : 's'} required` };
-}
-
-function workflowStepState(stepId, stepIndex, activeStepId, state, runAction) {
-  const readiness = state.workflowReadiness || {};
-  const activeIndex = WORKFLOW_STEPS.findIndex((step) => step.id === activeStepId);
-  const completed = {
-    import: readiness.datasetReady,
-    topology: readiness.topologyCheckReady,
-    'project-data': readiness.projectDataReady,
-    masters: readiness.masterDataReady,
-    preflight: readiness.validationReady,
-    verify: readiness.resultsCurrent,
-    loads: readiness.resultsCurrent,
-  }[stepId] === true;
-
-  if (stepId === activeStepId) {
-    if (stepId === 'import' && !readiness.datasetReady) {
-      return { state: 'blocked', label: 'Import required' };
-    }
-    if (stepId === 'topology' && readiness.topologyBlockerCount > 0) {
-      return actionRequiredState('blocked', readiness.topologyBlockerCount);
-    }
-    if (stepId === 'topology' && readiness.topologyReviewIssueCount > 0) {
-      return actionRequiredState('review', readiness.topologyReviewIssueCount);
-    }
-    if (stepId === 'verify' && runAction.eligible) return { state: 'ready', label: 'Ready' };
-    if (stepId === 'preflight' && !readiness.validationEvaluated) {
-      return { state: 'blocked', label: 'Check required' };
-    }
-    if (stepId === 'preflight' && readiness.validationBlockerCount > 0) {
-      return actionRequiredState('blocked', readiness.validationBlockerCount);
-    }
-    if (stepId === 'preflight' && readiness.validationState && readiness.validationState !== 'NOT_EVALUATED') {
-      return { state: 'blocked', label: 'Review' };
-    }
-    if (stepId === 'project-data' && readiness.projectDataActionCount > 0) {
-      return actionRequiredState('blocked', readiness.projectDataActionCount);
-    }
-    if (stepId === 'masters' && readiness.masterDataActionCount > 0) {
-      return actionRequiredState('blocked', readiness.masterDataActionCount);
-    }
-    if ((stepId === 'verify' || stepId === 'loads') && !readiness.resultsCurrent) {
-      return { state: 'blocked', label: 'Action required' };
-    }
-    return { state: 'current', label: 'Current' };
-  }
-  if (activeIndex >= 0 && stepIndex < activeIndex) {
-    return completed
-      ? { state: 'complete', label: 'Done' }
-      : { state: 'blocked', label: 'Required' };
-  }
-  if (activeIndex < 0 && completed) return { state: 'complete', label: 'Done' };
-  return { state: 'pending', label: 'Next' };
 }
 
 function tabGroup(label, tabs, activeTab) {

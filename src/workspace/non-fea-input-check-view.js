@@ -1,4 +1,5 @@
 import { commonMethodsForImplementation } from '../core/non-fea-method-consumption/index.js';
+import { inputCheckIssueRows, sealNeedsRenewal } from './workflow/input-check-issues.js';
 import { empiricalLoadCalcScenarioStore } from './engineering-loads/empirical-load-calc-scenario-store.js';
 import { engineeringModelStore } from './engineering-model-store.js';
 import { masterDataController } from './master-data-controller.js';
@@ -81,6 +82,9 @@ function createViewState(consumerContext, prepared) {
       label: GATE_LABELS[row.gateId] || row.gateId,
     }))),
     blockers: status.blockers,
+    // Input problems only (workflow/input-check-issues.js): the same rule as the step bar.
+    issues: inputCheckIssueRows(status.blockers),
+    sealNeedsRenewal: sealNeedsRenewal(status.blockers),
     coverageProgressByCode: buildCoverageProgressByCode(status.commonInput.methodRows),
     entityMeta: buildEntityMeta(status.commonInput.methodRows, dataset?.sharedModel?.components),
     methodRows: Object.freeze(buildMethodRows(status.commonInput.methodRows, commonSnapshot)),
@@ -144,8 +148,8 @@ function viewMarkup(state) {
       ${nextActionMarkup(state)}
     </header>
 
-    <section class="non-fea-input-check__result" data-status="${state.blockers.length ? 'blocked' : 'ready'}">
-      <strong>${state.blockers.length ? `${state.blockers.length} issue${state.blockers.length === 1 ? '' : 's'} need attention` : 'Input validation passed'}</strong>
+    <section class="non-fea-input-check__result" data-status="${state.issues.length ? 'blocked' : 'ready'}" data-input-issue-count="${state.issues.length}">
+      <strong>${state.issues.length ? `${state.issues.length} issue${state.issues.length === 1 ? '' : 's'} need attention` : 'Input validation passed'}</strong>
       <span>${state.status.summary.readyGateCount}/8 governed checks ready</span>
     </section>
 
@@ -153,10 +157,11 @@ function viewMarkup(state) {
       ${metric('Dataset', state.status.source.datasetId || 'NOT_LOADED')}
       ${metric('Project Data', state.gates.find((row) => row.gateId === 'C_PROJECT_BASIS')?.state || 'NOT_EVALUATED', statusClass(state.gates.find((row) => row.gateId === 'C_PROJECT_BASIS')?.state))}
       ${metric('Masters', state.gates.find((row) => row.gateId === 'D_MASTER_AUTHORITY')?.state || 'NOT_EVALUATED', statusClass(state.gates.find((row) => row.gateId === 'D_MASTER_AUTHORITY')?.state))}
-      ${metric('Blockers', state.blockers.length, state.blockers.length ? 'blocked' : 'ready')}
+      ${metric('Blockers', state.issues.length, state.issues.length ? 'blocked' : 'ready')}
     </section>
 
-    ${state.blockers.length ? `${quickFixStrip(state.blockers, state.coverageProgressByCode)}${blockerSummaryMarkup(state.blockers, state.coverageProgressByCode, state.entityMeta)}` : '<p class="non-fea-ready-copy">All required checks currently pass. Continue to Run Calc.</p>'}
+    ${state.sealNeedsRenewal ? '<p class="non-fea-ready-copy" data-seal-needs-renewal>The sealed input is out of date (an input changed after the last Run). This is not an input problem: Run seals the input again.</p>' : ''}
+    ${state.issues.length ? `${quickFixStrip(state.issues, state.coverageProgressByCode)}${blockerSummaryMarkup(state.issues, state.coverageProgressByCode, state.entityMeta)}` : '<p class="non-fea-ready-copy">All required checks currently pass. Continue to Run.</p>'}
 
     <details class="non-fea-input-check__advanced">
       <summary>Advanced validation evidence</summary>
