@@ -1,4 +1,5 @@
 import { normalizeWorkspaceDataset } from './dataset-adapter.js';
+import { rememberDatasetSource } from './project-file/dataset-source.js';
 import { EventBus } from './event-bus.js';
 import { EVENT_TOPICS } from './event-topics.js';
 import { WorkspaceState } from './workspace-state.js';
@@ -55,6 +56,8 @@ export class DatasetController {
     try {
       const dataset = normalizeWorkspaceDataset(rawPackage, sourceName, { sourceBytes, sourceSha256 });
       const snapshot = this.workspaceState.loadDataset(dataset);
+      // The exact source, for a project file (next-5 step 2).
+      rememberDatasetSource(dataset, sourceBytes);
       this.publishSnapshot(snapshot);
       this.eventBus.publish(EVENT_TOPICS.DATASET_LOADED, {
         datasetId: dataset.datasetId,

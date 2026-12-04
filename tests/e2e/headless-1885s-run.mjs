@@ -196,6 +196,8 @@ async function run(lineListPath, warnings) {
   return {
     dataset, profile, lineRows, distribution, runtime, horizontal, restraintTable,
     supportSiteModel, routePartitionModel, paneHtml, warnings, sampleAssumptions, afterScreensOpen, topologyCheck, continuityGate,
+    // The Run button's controller and the app EventBus, for tests that run again.
+    engineeringModelController, eventBus: EventBus,
     inputs: {
       proposals: loaded.proposals,
       fittingClearWinners: loaded.fittingClearWinners,

@@ -53,31 +53,47 @@ export class AccuracySettingsStore {
     return this.#settings;
   }
 
+  /** Replaces every setting with saved ones (project file Open), checked as on load. */
+  replace(saved) {
+    this.#settings = normalizeAccuracySettings(saved);
+    try {
+      this.#storage?.setItem(ACCURACY_SETTINGS_KEY, JSON.stringify(this.#settings));
+    } catch {
+      // Storage full or blocked: the settings still hold for this tab.
+    }
+    this.#listeners.forEach((listener) => listener(this.#settings));
+    return this.#settings;
+  }
+
   subscribe(listener) {
     this.#listeners.add(listener);
     return () => this.#listeners.delete(listener);
   }
 
   #load() {
-    const base = defaultAccuracySettings();
     try {
-      const saved = JSON.parse(this.#storage?.getItem(ACCURACY_SETTINGS_KEY) || 'null');
-      if (!saved || typeof saved !== 'object') return base;
-      const object = (value) => (value && typeof value === 'object' && !Array.isArray(value) ? value : {});
-      return {
-        ...base,
-        tolerancePct: saved.tolerancePct > 0 ? saved.tolerancePct : base.tolerancePct,
-        smallLoadFloorN: saved.smallLoadFloorN >= 0 ? saved.smallLoadFloorN : base.smallLoadFloorN,
-        floorApproved: saved.floorApproved === true,
-        floorSource: typeof saved.floorSource === 'string' ? saved.floorSource : base.floorSource,
-        supportMapping: object(saved.supportMapping),
-        caseMapping: object(saved.caseMapping),
-        log: Array.isArray(saved.log) ? saved.log.slice(-LOG_LIMIT) : [],
-      };
+      return normalizeAccuracySettings(JSON.parse(this.#storage?.getItem(ACCURACY_SETTINGS_KEY) || 'null'));
     } catch {
-      return base;
+      return defaultAccuracySettings();
     }
   }
+}
+
+/** Saved settings with every field checked; anything unreadable takes the default. */
+export function normalizeAccuracySettings(saved) {
+  const base = defaultAccuracySettings();
+  if (!saved || typeof saved !== 'object') return base;
+  const object = (value) => (value && typeof value === 'object' && !Array.isArray(value) ? value : {});
+  return {
+    ...base,
+    tolerancePct: saved.tolerancePct > 0 ? saved.tolerancePct : base.tolerancePct,
+    smallLoadFloorN: saved.smallLoadFloorN >= 0 ? saved.smallLoadFloorN : base.smallLoadFloorN,
+    floorApproved: saved.floorApproved === true,
+    floorSource: typeof saved.floorSource === 'string' ? saved.floorSource : base.floorSource,
+    supportMapping: object(saved.supportMapping),
+    caseMapping: object(saved.caseMapping),
+    log: Array.isArray(saved.log) ? saved.log.slice(-LOG_LIMIT) : [],
+  };
 }
 
 export const accuracySettingsStore = new AccuracySettingsStore();
