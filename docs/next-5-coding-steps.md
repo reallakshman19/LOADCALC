@@ -106,7 +106,7 @@ Limits: only the bundled piping class, weight and material map masters can be sa
 
 **Done when:** on a fresh load and through the sample flow, every card, panel and heading agree, and no raw code is shown outside the details folds.
 
-**Status (2026-12-04):** built on branch `step3-step-states` (HANDOVER checkpoint 0h), not pushed yet. Load Calc has 9 numbered steps, not 10. Spec: AGENT-SPEC 6.9.
+**Status (2026-12-04):** built on branch `step3-step-states` (HANDOVER checkpoint 0h), pushed as draft PR #8 (owner's yes, 2026-12-04), stacked on PR #7; merge waits for the owner. Load Calc has 9 numbered steps, not 10. Spec: AGENT-SPEC 6.9.
 - The step bar, the page headings and the Run page's pill agree on the sample, in the browser.
 - The Input Check, Run, Results, Master Data and Check Topology pages show no raw code outside their folds.
 - Still open: the Enrichment ledgers (field ids, authority names, coverage causes) and the Calculation Defaults status and method ids. These are ids, not blocker codes, and are not yet given plain words.

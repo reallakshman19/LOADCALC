@@ -2,7 +2,7 @@
 
 Written 2026-11-26 for the next agent or engineer, kept up to date since. **Start with [docs/handover-report-2026-12-04.md](docs/handover-report-2026-12-04.md)** (where everything stands, in one place), then [docs/AGENT-SPEC.md](docs/AGENT-SPEC.md), the full specification (rules, pipeline, methods, tests, numbers, gotchas). Next work: [docs/next-5-coding-steps.md](docs/next-5-coding-steps.md) (the earlier [next-3-phases-plan.md](docs/next-3-phases-plan.md) is done). Kickoff prompt for a new agent: [docs/new-agent-prompt.md](docs/new-agent-prompt.md). Also [ROADMAP.md](ROADMAP.md) (history and results tables) and [docs/guide-line-stop-load-plan.md](docs/guide-line-stop-load-plan.md).
 
-## 0h. Checkpoint 2026-12-04: next-5 step 3, one source for step states, and guidance in place of codes (branch `step3-step-states`, not pushed)
+## 0h. Checkpoint 2026-12-04: next-5 step 3, one source for step states, and guidance in place of codes (branch `step3-step-states`, draft PR #8)
 
 - **Step states:** `workflow/step-states.js` (pure) sets each of the 9 steps' state, count, bar text and sentence from `createWorkflowReadiness` (now exported).
   - The step bar, the page headings and the Run page's pill read only this. The old counters are removed: `normalize*Status`, `workflowStepState` and the "N / 4 passing" pill.
