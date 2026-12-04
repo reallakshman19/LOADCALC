@@ -135,7 +135,7 @@ Limits: only the bundled piping class, weight and material map masters can be sa
 
 **Done when:** the round-trip test passes, and an edit in 3D is followed by "out of date" in Load Calc, every time.
 
-**Status (2026-12-04):** built on branch `step4-3d-roundtrip` (HANDOVER checkpoint 0i); not pushed yet. Spec: AGENT-SPEC 6.10.
+**Status (2026-12-04):** built on branch `step4-3d-roundtrip` (HANDOVER checkpoint 0i), pushed as draft PR #9 (owner's yes, 2026-12-04), stacked on PR #8; merge waits for the owner. Spec: AGENT-SPEC 6.10.
 - The round-trip test (`tests/e2e-1885s-3d-edit-roundtrip.test.mjs`) passes. It is in `tests/`, not `tests/e2e/`, because helpers there are not test files.
 - What it found, each fixed with its own commit and test:
   - **Supports moved on every commit.** The writeback snapped each support to its resolved node, so moving one pipe moved 34 of 36 support sites on 1885S, by up to 375 mm. Now a support moves only when its own node moved, by that node's displacement.

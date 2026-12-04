@@ -533,7 +533,7 @@ Run completes for EMPTY / OPE / HYD (87.6 / 100.4 / 104.0 kN). Force and moment 
 - Check the 0.00 mm CENTERLINE_CLASH findings at elbow joints, and fix the checker if they are false positives.
 
 ### Phase 3 — 3D Edit ↔ Load Calc round trip (1–2 weeks) · fixes E1–E4
-- ~~Add a test for the round trip: select a pipe, *Move +Z 100 mm*, Commit, then show that Load Calc's topology and results update and go stale correctly.~~ **Built 2026-12-04 (next-5 step 4, branch `step4-3d-roundtrip`):** the test passes; it found and fixed supports moving on every commit (up to 375 mm) and the Run refused after a commit with no guidance. See [docs/AGENT-SPEC.md](docs/AGENT-SPEC.md) section 6.10.
+- ~~Add a test for the round trip: select a pipe, *Move +Z 100 mm*, Commit, then show that Load Calc's topology and results update and go stale correctly.~~ **Built 2026-12-04 (next-5 step 4, branch `step4-3d-roundtrip`, draft PR #9):** the test passes; it found and fixed supports moving on every commit (up to 375 mm) and the Run refused after a commit with no guidance. See [docs/AGENT-SPEC.md](docs/AGENT-SPEC.md) section 6.10.
 - Work out why the benchmark shows "Basis: incomplete", and fix it or explain it in the UI.
 - Remove duplicate controls: one command bar, with context-sensitive actions. Target under 300 buttons in the DOM.
 - Make the Engineering table a docked panel, not an overlay.
