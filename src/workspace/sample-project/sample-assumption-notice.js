@@ -75,3 +75,23 @@ function escapeHtml(value) {
     .replace(/>/gu, '&gt;')
     .replace(/"/gu, '&quot;');
 }
+
+/**
+ * Where the sample assumptions enter, for flags per support on the schedule:
+ * the entity ids of placeholder records (fitting weights) and the Line List
+ * lines that use the fallback operating fluid density.
+ * @param {{ acceptedRecords?: object[] }} input
+ * @returns {{ placeholderEntityIds: string[], fallbackDensityLines: string[] }}
+ */
+export function sampleAssumptionSources({ acceptedRecords = [] } = {}) {
+  const placeholderEntityIds = acceptedRecords
+    .filter((record) => SAMPLE_PREFIX.test(String(record?.sourceId || '')) && record.selectorKey)
+    .map((record) => String(record.selectorKey));
+  const fallbackDensityLines = new Set();
+  acceptedRecords.forEach((record) => {
+    if (record?.fieldId !== 'OPERATING_FLUID_DENSITY' || record.authority !== 'PROJECT_CONFIGURED_DEFAULT') return;
+    if (record.evidence?.fluidDensitySource !== 'projectData:DEFAULT') return;
+    fallbackDensityLines.add(String(record.evidence?.lineKey || record.selectorKey));
+  });
+  return { placeholderEntityIds: [...new Set(placeholderEntityIds)].sort(), fallbackDensityLines: [...fallbackDensityLines].sort() };
+}
