@@ -48,7 +48,7 @@ Owner-gated work (the CAESAR II layout, the friction case, extra columns, line e
 
 **Done when:** a line end can be set from 3D, both pickers show the same saved value, and a new agent reading AGENT-SPEC finds phases 1–3 described.
 
-**Status (2026-12-04):** built on branch `step1-line-end-picker-3d` (HANDOVER checkpoint 0f), waiting for the owner's yes to push and open the draft PR. Note: 1885S has 5 line ends to set, not 4.
+**Status (2026-12-04):** built on branch `step1-line-end-picker-3d` (HANDOVER checkpoint 0f), pushed as draft PR #6 (owner's yes, 2026-12-04); merge waits for the owner. Note: 1885S has 5 line ends to set, not 4.
 
 ---
 

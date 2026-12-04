@@ -2,7 +2,7 @@
 
 Written 2026-11-26 for the next agent or engineer, kept up to date since. **Start with [docs/handover-report-2026-12-04.md](docs/handover-report-2026-12-04.md)** (where everything stands, in one place), then [docs/AGENT-SPEC.md](docs/AGENT-SPEC.md), the full specification (rules, pipeline, methods, tests, numbers, gotchas). Next work: [docs/next-5-coding-steps.md](docs/next-5-coding-steps.md) (the earlier [next-3-phases-plan.md](docs/next-3-phases-plan.md) is done). Kickoff prompt for a new agent: [docs/new-agent-prompt.md](docs/new-agent-prompt.md). Also [ROADMAP.md](ROADMAP.md) (history and results tables) and [docs/guide-line-stop-load-plan.md](docs/guide-line-stop-load-plan.md).
 
-## 0f. Checkpoint 2026-12-04: next-5 step 1, line ends set from 3D, and the spec text (branch `step1-line-end-picker-3d`, not pushed)
+## 0f. Checkpoint 2026-12-04: next-5 step 1, line ends set from 3D, and the spec text (branch `step1-line-end-picker-3d`, draft PR #6)
 
 - **Line-end picker in the 3D "Pipe continuity" panel.** Select an open line end in the panel (or its label in 3D) and the same Fixed / Free / Continues picker as Check Topology appears. Every line-end row shows its saved value; a saved key that no longer matches shows "not found", with a picker to clear it.
   - One save for both pickers: `src/workspace/routes/line-end-save.js` (`saveLineEndPicks`). Check Topology and the panel give the same Project Data entry (value and evidence). The default evidence source is now "Owner decisions in the line-end review (Check Topology or 3D)".
