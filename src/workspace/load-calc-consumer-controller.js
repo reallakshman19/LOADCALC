@@ -51,7 +51,8 @@ import {
 } from './support-sites/support-restraint-review-view.js';
 import { TOPOLOGY_EVENTS } from './topology-events.js';
 import { CONTINUITY_GATE_CODES } from './routes/continuity-run-gate.js';
-import { applyLineEndPicks, lineEndReviewRows, LINE_END_CONDITIONS_PATH } from './routes/line-end-conditions.js';
+import { LINE_END_CONDITIONS_PATH } from './routes/line-end-conditions.js';
+import { saveLineEndPicks, savedLineEndConditions } from './routes/line-end-save.js';
 import { continuityUsedLine } from './routes/continuity-review-words.js';
 import { renderAccuracyPane } from './accuracy/accuracy-view.js';
 import { applyLoadCaseMappingPicks, applyReferenceMappingPicks } from './accuracy/reference-mapping.js';
@@ -331,31 +332,29 @@ export class LoadCalcConsumerController {
     }
   }
 
-  // Line-end review (Check Topology): the owner's Fixed / Free / Continues
-  // picks, saved to Project Data topology.lineEndConditions as a decision.
-  saveLineEndConditions() {
-    try {
-      const picks = Object.fromEntries([...this.rootElement.querySelectorAll('[data-line-end-pick]')]
-        .map((select) => [select.dataset.lineEndPick, select.value]));
-      const profile = projectDataStore.getProfile();
-      const saved = projectDataValue(profile, LINE_END_CONDITIONS_PATH) || {};
-      const rows = lineEndReviewRows(this.topologyCheck?.continuity?.lineEnds, saved);
-      const result = applyLineEndPicks(saved, rows, picks);
-      if (!result.changes.length) {
-        this.lineEndNote = 'No changes.';
-      } else {
-        const prior = projectDataEntry(profile, LINE_END_CONDITIONS_PATH)?.evidence || {};
-        const stamp = new Date().toISOString().slice(0, 10);
-        projectDataStore.update(LINE_END_CONDITIONS_PATH, result.conditions, {
-          source: prior.source && !/not given yet/u.test(prior.source) ? prior.source : 'Owner decisions in the Check Topology line-end review',
-          locator: [prior.locator && !/^Empty:/u.test(prior.locator) ? prior.locator : null, `${stamp}: ${result.changes.join('; ')}`].filter(Boolean).join(' | '),
-        }, true);
-        this.lineEndNote = `Saved: ${result.changes.join('; ')}. Seal the input and run again.`;
-      }
-    } catch (error) {
-      this.lineEndNote = `Not saved: ${error instanceof Error ? error.message : String(error)}`;
-    }
+  // The 3D "Pipe continuity" panel uses this page's check, Skip path and
+  // line-end save, so Check Topology and the panel always agree.
+  continuitySourceFor3D() {
+    return {
+      snapshot: () => this.topologyCheck,
+      skip: (findingId, reason) => this.recordTopologySkip(findingId, reason, { throwOnError: true }),
+      restore: (findingId) => this.restoreTopologyFinding(findingId, { throwOnError: true }),
+      lineEndConditions: () => savedLineEndConditions(projectDataStore),
+      saveLineEnds: (picks) => this.saveLineEndConditions(picks),
+    };
+  }
+
+  // Line-end review: the owner's Fixed / Free / Continues picks, saved to
+  // Project Data topology.lineEndConditions as a decision. Check Topology
+  // passes no picks (they are read from its page); the 3D "Pipe continuity"
+  // panel passes its own. Both go through the same save.
+  saveLineEndConditions(picks = null) {
+    const chosen = picks || Object.fromEntries([...this.rootElement.querySelectorAll('[data-line-end-pick]')]
+      .map((select) => [select.dataset.lineEndPick, select.value]));
+    const result = saveLineEndPicks(projectDataStore, this.topologyCheck?.continuity?.lineEnds, chosen);
+    this.lineEndNote = result.note;
     this.render();
+    return result;
   }
 
   async restoreTopologyFinding(findingId, { throwOnError = false } = {}) {
@@ -845,12 +844,7 @@ export class LoadCalcConsumerController {
           resetTopologyEditCleanShell(this.rootElement.ownerDocument);
           const controller = new TopologyEdit3DViewController(this.eventBus);
           this.topologyEdit3DController = controller;
-          // The 3D "Pipe continuity" panel uses this page's check and Skip path.
-          controller.continuitySource = {
-            snapshot: () => this.topologyCheck,
-            skip: (findingId, reason) => this.recordTopologySkip(findingId, reason, { throwOnError: true }),
-            restore: (findingId) => this.restoreTopologyFinding(findingId, { throwOnError: true }),
-          };
+          controller.continuitySource = this.continuitySourceFor3D();
           controller.setHighConfidenceGapToleranceMm(
             this.topologyGapAutofixToleranceMm,
           );

@@ -140,6 +140,8 @@ Read as each support's vertical load within ~10 % of a stiffness-based reference
 
 Core code for both is in `src/core/empirical-continuous-span/`. Guide and line stop loads: [docs/guide-line-stop-load-plan.md](docs/guide-line-stop-load-plan.md), formulas in `src/core/empirical-restraint-loads/`. Full handover: [HANDOVER.md](HANDOVER.md).
 
+**Accuracy step in the app (2026-12-03, PR #3).** Load Calc step 9 compares each support's vertical load with an uploaded stiffness reference: allowed difference = 10 % × max(|reference|, floor), floor 500 N until the owner sets it; only Option B is counted. On a synthetic B2 reference all 6 supports are within 1 %, and a support set 20 % off is flagged. **The accuracy figure itself waits for the owner's CAESAR II file for 1885S;** record it here when it is run. Details: [docs/AGENT-SPEC.md](docs/AGENT-SPEC.md) section 6.6.
+
 #### Option B in the Run (owner-approved as empirical, 2026-11-26)
 
 (The Run columns in this section are from before the 2026-11-29 continuity joins; current values in "Pipe continuity" below.)
@@ -407,6 +409,15 @@ The pipes the Run counts add 1,407 kg = **13.80 kN**, exactly the EMPTY increase
   - The Results page states which α was used.
 - Tests: `tests/thermal-expansion-table.test.mjs` (test values 1.30/1.32×10⁻⁵ at 300/325 °C give 1.3072×10⁻⁵ at 309 °C); guide bounds scale by α.
 
+**Upload card (2026-12-03, PR #2).** The table is filled in the app: Calculation Defaults → upload the CSV, preview, approve. A wrong unit is refused with a hint and never rescaled; values outside 0.8–2.0×10⁻⁵ give a warning. Still empty for 1885S.
+
+#### Line-end conditions (owner input; 2026-12-03, PR #2; 3D picker 2026-12-04)
+
+- The owner says what holds each open line end the model cannot classify: **Fixed** (anchor, or a nozzle held by its equipment), **Free**, or **Continues** (the line goes on outside the model). Not set keeps it unknown.
+- Saved in Project Data `topology.lineEndConditions` as the owner's decision, from either Check Topology → "Pipe continuity" or the 3D "Pipe continuity" panel (select a line end). Both use one save, so both show the same value. A saved end that no longer matches the model shows "not found".
+- Used by the line stop thermal push (FIXED gives an upper bound or a "growth blocked" finding; FREE gives no push) and by movement friction (a FIXED end is a fixed point).
+- 1885S: 5 line ends to set (3 model boundaries, 2 open ends), none set yet. On the client Line List, 4 line stops run to one of them. With nothing set, every number is unchanged.
+
 **Open: α at temperature.** Project Data's α = 1.17×10⁻⁵ /°C is labelled "at 21 °C". The mean coefficient from 21 °C to 309 °C for carbon steel is higher (to be confirmed from ASME B31.3 Appendix C). Growth, and so the guide bounds, scale with it.
 
 #### 1885S results table (guide / line stop plan, step 7, 2026-11-28)
@@ -530,9 +541,9 @@ Run completes for EMPTY / OPE / HYD (87.6 / 100.4 / 104.0 kN). Force and moment 
 - Split `load-calc-consumer-controller.js` and the 1,000+ line engine files along their existing step boundaries.
 
 ### Phase 5 — Product polish and release (ongoing)
-- GitHub Pages deploy of `main` as a live demo (the build already uses relative paths).
-- Save and reopen a project: model, masters, Project Data, decisions and results in one file.
-- Results export: a PDF/XLSX support-load report.
+- GitHub Pages deploy of `main` as a live demo (the build already uses relative paths). Needs the owner's yes: it publishes the app.
+- Save and reopen a project: model, masters, Project Data, decisions and results in one file. Planned as step 2 of [docs/next-5-coding-steps.md](docs/next-5-coding-steps.md).
+- ~~Results export: a PDF/XLSX support-load report.~~ **Done 2026-12-03 (PR #4):** the support load schedule on the Results page, exported as CSV, XLSX or a printable A3 page, loads in kN, columns in the owner-approved order. Every export refuses an out-of-date Run or open continuity. See [docs/AGENT-SPEC.md](docs/AGENT-SPEC.md) section 6.7.
 - Upstream sync: a script that diffs this app's files against a newer Advanced_Analysis and reports changed and new dependencies.
 
 ## Not verified in this audit

@@ -95,6 +95,8 @@ export function lineEndReviewRows(lineEnds, conditions = {}) {
         lineKey: end.lineKey,
         positionMm: end.positionMm,
         entityId: end.entityId,
+        // The continuity point at this end (the 3D panel shows the picker there).
+        pointId: end.pointId ?? null,
         routeIds: [routeId],
         choice: saved[end.key] || '',
       });

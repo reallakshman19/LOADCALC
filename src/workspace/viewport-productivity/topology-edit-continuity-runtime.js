@@ -3,6 +3,9 @@
 // label on the 3D canvas at each point. It reads the current topology check;
 // inside Load Calc it uses Load Calc's own check and Skip path, so Check
 // Topology and this panel always agree. The setting is remembered here.
+// Selecting an open line end (model boundary, nozzle, open end, unknown) shows
+// the same Fixed / Free / Continues picker as Check Topology, saved through the
+// same path (routes/line-end-save.js) as the owner's decision in Project Data.
 import { topologyEditCheckSnapshotStore } from '../topology-edit/topology-edit-check-snapshot-store.js';
 import { topologyEditFindingReviewStore } from '../topology-edit/topology-edit-finding-review-store.js';
 import {
@@ -18,14 +21,20 @@ import {
 } from '../routes/continuity-review-words.js';
 import { continuityRunJoinsEnabled } from '../routes/continuity-run-joins.js';
 import { CONTINUITY_GAP_TYPES } from '../topology-edit/topology-edit-continuity-fix.js';
+import { LINE_END_CONDITION_WORDS, lineEndReviewRows } from '../routes/line-end-conditions.js';
+import { LINE_END_KIND_WORDS, lineEndPickerMarkup } from '../routes/line-end-review-view.js';
+import { saveLineEndPicks, savedLineEndConditions } from '../routes/line-end-save.js';
+import { projectDataStore } from '../project-data/project-data-store.js';
 
 export const CONTINUITY_LABELS_STORAGE_KEY = 'loadcalc.3dEdit.continuityLabels';
 const PANEL_KIND = 'continuity';
+const LINE_END_PICK_ATTRIBUTE = 'data-continuity-line-end-pick';
 
 export class TopologyEditContinuityRuntime {
   /**
    * @param {object} controller 3D Edit controller (hostElement, canvasMount, viewportBackend, workspaceDataset)
-   * @param {object} [source] { snapshot(), skip(findingId, reason), restore(findingId), storage }, for tests
+   * @param {object} [source] { snapshot(), skip(findingId, reason), restore(findingId),
+   *   lineEndConditions(), saveLineEnds(picks), storage }, for tests
    */
   constructor(controller, source = {}) {
     this.controller = controller;
@@ -59,6 +68,8 @@ export class TopologyEditContinuityRuntime {
         topologyEditFindingReviewStore.restoreFinding(fallback.snapshot(), findingId, new Date().toISOString());
         await reevaluateTopologyCheck();
       },
+      lineEndConditions: () => savedLineEndConditions(projectDataStore),
+      saveLineEnds: (picks) => saveLineEndPicks(projectDataStore, fallback.snapshot()?.continuity?.lineEnds, picks),
       storage: globalThis.localStorage ?? null,
     };
     return { ...fallback, ...(controller?.continuitySource || {}), ...this.sourceOverride };
@@ -107,8 +118,10 @@ export class TopologyEditContinuityRuntime {
   render() {
     if (!this.element) return;
     let error = null;
+    let lineEndConditions = {};
     try {
       this.snapshot = this.source.snapshot() || null;
+      lineEndConditions = this.source.lineEndConditions?.() || {};
     } catch (caught) {
       this.snapshot = null;
       error = caught instanceof Error ? caught.message : String(caught);
@@ -121,6 +134,7 @@ export class TopologyEditContinuityRuntime {
       selectedId: this.selectedId,
       message: this.message,
       error,
+      lineEndConditions,
     });
     const openCount = openProblemCount(this.snapshot);
     const badge = this.details?.querySelector('[data-continuity-badge]');
@@ -156,7 +170,8 @@ export class TopologyEditContinuityRuntime {
     const target = event.target;
     const selectId = target?.closest?.('[data-continuity-select]')?.dataset?.continuitySelect;
     if (selectId) {
-      this.select(selectId);
+      // The list is drawn again; keep the selected row (and a line end's picker) in view.
+      this.select(selectId, { scroll: true });
       return;
     }
     const showId = target?.closest?.('[data-continuity-show]')?.dataset?.continuityShow;
@@ -189,7 +204,30 @@ export class TopologyEditContinuityRuntime {
       return;
     }
     const restoreId = target?.closest?.('[data-continuity-restore]')?.dataset?.continuityRestore;
-    if (restoreId) await this.review(() => this.source.restore(restoreId), 'Restored: fix or skip it before Run.');
+    if (restoreId) {
+      await this.review(() => this.source.restore(restoreId), 'Restored: fix or skip it before Run.');
+      return;
+    }
+    if (target?.closest?.('[data-continuity-line-end-save]')) await this.saveLineEnds();
+  }
+
+  /** Save the line-end picks shown in the panel (the same save as Check Topology). */
+  async saveLineEnds() {
+    const picks = Object.fromEntries([...(this.element?.querySelectorAll(`[${LINE_END_PICK_ATTRIBUTE}]`) || [])]
+      .map((select) => [select.getAttribute(LINE_END_PICK_ATTRIBUTE), select.value]));
+    if (typeof this.source.saveLineEnds !== 'function') {
+      this.message = 'Line ends cannot be saved here.';
+    } else {
+      try {
+        const result = await this.source.saveLineEnds(picks);
+        this.message = result?.note || '';
+      } catch (error) {
+        this.message = `Not saved: ${error instanceof Error ? error.message : String(error)}`;
+      }
+    }
+    // Drawn again with the saved value; the selected line end stays in view.
+    if (this.selectedId) this.select(this.selectedId, { scroll: true });
+    else this.render();
   }
 
   async review(action, done) {
@@ -249,6 +287,7 @@ function openProblemCount(snapshot) {
 /** Panel HTML; pure so it can be tested without a browser. */
 export function continuityPanelMarkup({
   snapshot = null, filter = CONTINUITY_LABEL_FILTERS.ALL, enabled = true, selectedId = null, message = '', error = null,
+  lineEndConditions = {},
 } = {}) {
   const controls = `<div class="continuity-controls">
     <label><input type="checkbox" data-continuity-labels-toggle ${enabled ? 'checked' : ''}> Show continuity on 3D</label>
@@ -267,17 +306,64 @@ export function continuityPanelMarkup({
   }
   const findings = new Map((snapshot.findings || []).map((finding) => [finding.id, finding]));
   const points = continuity.points || [];
+  const lineEndRows = lineEndReviewRows(continuity.lineEnds, lineEndConditions);
+  const lineEndsByPoint = new Map();
+  lineEndRows.filter((row) => row.status === 'FOUND' && row.pointId).forEach((row) => {
+    lineEndsByPoint.set(row.pointId, [...(lineEndsByPoint.get(row.pointId) || []), row]);
+  });
   const problems = points.filter((point) => point.problem);
   const others = filter === CONTINUITY_LABEL_FILTERS.PROBLEMS ? [] : points.filter((point) => !point.problem);
-  const rows = [...problems, ...others].map((point) => rowMarkup(point, findings.get(point.pointId), selectedId)).join('');
+  const rows = [...problems, ...others]
+    .map((point) => rowMarkup(point, findings.get(point.pointId), selectedId, lineEndsByPoint.get(point.pointId) || [])).join('');
   return `${controls}
     <p class="continuity-summary" data-continuity-summary>${esc(continuity.summaryText)}</p>
     <p class="continuity-${continuityRunJoinsEnabled() ? 'run' : 'note'}" data-continuity-run-joins="${continuityRunJoinsEnabled()}">${esc(continuityRunWords(continuityRunJoinsEnabled()))}</p>
+    ${lineEndSummaryMarkup(lineEndRows)}
     ${rows ? `<ul class="continuity-list">${rows}</ul>` : '<p class="panel-empty">No pipe ends to show.</p>'}
+    ${lineEndsNotFoundMarkup(lineEndRows)}
     ${note}`;
 }
 
-function rowMarkup(point, finding, selectedId) {
+// "Line ends: N the model cannot classify, M set by you", as on Check Topology.
+function lineEndSummaryMarkup(rows) {
+  const found = rows.filter((row) => row.status === 'FOUND');
+  if (!found.length) return '';
+  const set = found.filter((row) => row.choice).length;
+  return `<p class="continuity-line-ends" data-continuity-line-ends>Line ends: ${found.length} the model cannot classify, ${set} set by you. Select one to say what holds it.</p>`;
+}
+
+// Saved keys that no longer match a line end: listed, never dropped silently.
+function lineEndsNotFoundMarkup(rows) {
+  const missing = rows.filter((row) => row.status === 'NOT_FOUND');
+  if (!missing.length) return '';
+  const items = missing.map((row) => `<li data-continuity-line-end-missing="${esc(row.key)}" data-tone="problem">
+      <span class="continuity-row__label" data-tone="problem">not found</span>
+      <p>${esc(row.text)}</p>
+      <small>${esc(row.key)}</small>
+      <div class="continuity-row__actions">${lineEndPickerMarkup(row, { attribute: LINE_END_PICK_ATTRIBUTE })}</div>
+    </li>`).join('');
+  return `<div class="continuity-line-ends-missing" data-continuity-line-ends-missing>
+    <p>Saved line ends not found in this model (moved or deleted). Set one to "not set" and save to remove it.</p>
+    <ul class="continuity-list">${items}</ul>
+    <p><button type="button" data-continuity-line-end-save>Save line ends</button></p>
+  </div>`;
+}
+
+// On a line-end row: what is saved; when the row is selected, the picker.
+function lineEndRowMarkup(lineEnds, selected) {
+  if (!lineEnds.length) return '';
+  const many = lineEnds.length > 1;
+  const states = lineEnds.map((row) => `<small class="continuity-row__line-end" data-continuity-line-end-state="${esc(row.key)}" data-tone="${row.choice ? 'ok' : 'info'}">${esc(`Line end${many ? ` (${row.side})` : ''}: ${row.choice ? LINE_END_CONDITION_WORDS[row.choice] : `not set, ${LINE_END_KIND_WORDS[row.kind] || 'unknown'}`}`)}</small>`).join('');
+  if (!selected) return states;
+  const pickers = lineEnds.map((row) => `<label>What holds this end${many ? ` (${esc(row.side)})` : ''}? ${lineEndPickerMarkup(row, { attribute: LINE_END_PICK_ATTRIBUTE })}</label>`).join('');
+  return `${states}<div class="continuity-row__line-end-pick" data-continuity-line-end-picker>
+      ${pickers}
+      <button type="button" data-continuity-line-end-save>Save line end</button>
+      <small>Fixed: anchor or a nozzle held by its equipment. Free: nothing holds it. Continues: the line goes on outside the model. Saved to Project Data as your decision; seal and run again to use it.</small>
+    </div>`;
+}
+
+function rowMarkup(point, finding, selectedId, lineEnds = []) {
   const skipped = finding?.reviewDisposition === 'SKIPPED';
   const tone = point.problem ? (skipped ? 'skipped' : 'problem') : (['JOINT', 'BRANCH_OFF'].includes(point.type) ? 'ok' : 'info');
   const show = point.entityIds?.length ? `<button type="button" data-continuity-show="${esc(point.pointId)}">Show</button>` : '';
@@ -297,6 +383,7 @@ function rowMarkup(point, finding, selectedId) {
     <button type="button" class="continuity-row__label" data-continuity-select="${esc(point.pointId)}" data-tone="${tone}">${esc(point.label)}${skipped ? ' · skipped' : ''}</button>
     <p>${esc(point.text)}</p>
     ${fix}
+    ${lineEndRowMarkup(lineEnds, point.pointId === selectedId)}
     <div class="continuity-row__actions">${actions}</div>
   </li>`;
 }
