@@ -11,6 +11,7 @@ import {
   publishDatasetLoad,
   publishLoadFailure,
 } from './tree-panel-dataset-load.js';
+import { ensureProjectFileButtons } from './project-file/project-file-toolbar.js';
 import {
   createTopologyEditSelectionRequest,
   TOPOLOGY_EDIT_SELECTION_EVENTS,
@@ -43,6 +44,7 @@ export function initializeTreePanel(panel) {
   panel.demoButton = ensureTopologyEditDemoButton(panel);
   panel.xyzBranchDemoButton = ensureTopologyEditXyzBranchDemoButton(panel);
   panel.sampleProjectButton = ensureSampleProjectButton(panel);
+  ensureProjectFileButtons(panel);
   panel.searchElement = panel.requireElement('[data-role="tree-search"]');
   panel.pipesElement = panel.requireElement('[data-role="summary-pipes"]');
   panel.supportsElement = panel.requireElement('[data-role="summary-supports"]');

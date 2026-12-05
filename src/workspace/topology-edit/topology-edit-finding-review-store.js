@@ -40,6 +40,38 @@ class TopologyEditFindingReviewStore {
     return next.gapAutofixToleranceMm;
   }
 
+  /**
+   * One dataset's review (its receipts) and the gap limit, for a project file.
+   * Receipts of other datasets stay in this browser and are not exported.
+   */
+  exportDatasetReview(datasetId) {
+    const state = readState(this.#requireStorage());
+    return deepFreeze({
+      datasetId: requiredText(datasetId, 'Dataset id'),
+      gapAutofixToleranceMm: state.gapAutofixToleranceMm,
+      receipts: state.receipts.filter((receipt) => receipt.datasetId === datasetId),
+    });
+  }
+
+  /**
+   * Replaces one dataset's receipts and the gap limit with saved ones; other
+   * datasets' receipts are kept. Refused, with nothing written, when a receipt
+   * belongs to another dataset or fails its own integrity check.
+   */
+  importDatasetReview(saved) {
+    const problems = checkSavedDatasetReview(saved);
+    if (problems.length) throw new TypeError(problems.join(' '));
+    const { datasetId } = saved;
+    const storage = this.#requireStorage();
+    const state = readState(storage);
+    const next = sealState({
+      gapAutofixToleranceMm: saved.gapAutofixToleranceMm,
+      receipts: [...state.receipts.filter((receipt) => receipt.datasetId !== datasetId), ...saved.receipts],
+    });
+    writeState(storage, next);
+    return this.exportDatasetReview(datasetId);
+  }
+
   skipFinding(snapshot, findingId, reason, reviewedAt) {
     return this.#recordDisposition('SKIP', snapshot, findingId, reason, reviewedAt);
   }
@@ -211,6 +243,31 @@ class TopologyEditFindingReviewStore {
     }
     return storage;
   }
+}
+
+/**
+ * Problems that stop a saved dataset review from being imported (empty when
+ * it can be): wrong shape, a receipt of another dataset, a receipt whose own
+ * hash does not match, or a gap limit outside the allowed range.
+ */
+export function checkSavedDatasetReview(saved) {
+  const datasetId = stringValue(saved?.datasetId);
+  if (!datasetId || !Array.isArray(saved?.receipts)) return ['Saved Check Topology review has no dataset id or receipt list.'];
+  const problems = [];
+  try {
+    requireTopologyEditAutofixGapMm(saved.gapAutofixToleranceMm);
+  } catch (error) {
+    problems.push(`Saved gap limit is not allowed: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  saved.receipts.forEach((receipt, index) => {
+    if (receipt?.schema !== TOPOLOGY_EDIT_FINDING_REVIEW_RECEIPT_SCHEMA || receipt.datasetId !== datasetId) {
+      problems.push(`Saved Check Topology receipt ${index + 1} is not a receipt for this model.`);
+      return;
+    }
+    const { receiptId, ...material } = receipt;
+    if (semanticHash(material) !== receiptId) problems.push(`Saved Check Topology receipt ${index + 1} failed its integrity check.`);
+  });
+  return problems;
 }
 
 function emptyState() {

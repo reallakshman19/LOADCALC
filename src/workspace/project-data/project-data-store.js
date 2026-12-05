@@ -9,6 +9,26 @@ import {
   validateProjectDataProfile,
 } from './project-data-contract.js';
 
+/**
+ * Problems that stop a saved profile and origin from being restored (empty
+ * when they can be): the same checks as an import, plus a named origin.
+ */
+export function checkRestorableProfile(profile, origin) {
+  if (!origin || typeof origin !== 'object' || typeof origin.kind !== 'string' || !origin.kind) {
+    return ['The saved Project Data has no origin.'];
+  }
+  let upgraded;
+  try {
+    upgraded = upgradeProjectDataProfile(profile);
+  } catch (error) {
+    return [error instanceof Error ? error.message : String(error)];
+  }
+  const audit = validateProjectDataProfile(upgraded, 'normalization', null);
+  return audit.errors
+    .filter((row) => row.code === 'INVALID_SCHEMA' || row.code === 'INVALID_FIELD')
+    .map((row) => row.message);
+}
+
 /** In-memory authority for visible, source-backed Project Data. */
 export class ProjectDataStore {
   #profile = null;
@@ -79,6 +99,23 @@ export class ProjectDataStore {
       profileSemanticHash: this.#profileSemanticHash,
     });
     this.#publish('imported');
+    return this.#profile;
+  }
+
+  /**
+   * Restores a profile and its origin exactly as a project file saved them
+   * (next-5 step 2). Checked like an import; the origin is kept, so a
+   * reopened project seals the same input as before it was saved.
+   */
+  restoreProfile(profile, origin) {
+    const problems = checkRestorableProfile(profile, origin);
+    if (problems.length) throw new TypeError(`Project Data restore failed: ${problems.join(' ')}`);
+    const upgraded = upgradeProjectDataProfile(profile);
+    this.#profile = freezeDeep(clonePlain(upgraded));
+    this.#profileSemanticHash = this.#computeProfileSemanticHash(this.#profile);
+    this.#runtimeRevision += 1;
+    this.#origin = freezeDeep(clonePlain(origin));
+    this.#publish('restored');
     return this.#profile;
   }
 

@@ -119,7 +119,7 @@ export async function publishDatasetLoad(panel, sourceName, sourceBytes, parsedP
   });
 }
 
-function parseJsonBytes(sourceBytes) {
+export function parseJsonBytes(sourceBytes) {
   const text = decodeJsonBytes(sourceBytes)
     .replace(/^\uFEFF/u, '')
     // Deliberate control character: some exported SJSON/JSON files are
