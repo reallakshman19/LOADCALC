@@ -39,6 +39,7 @@ import { SUPPORT_RESTRAINT_EVENTS } from './support-restraint-events.js';
 import { buildSupportRestraintTable } from './support-sites/support-restraint-table.js';
 import { currentHorizontalLoads } from './engineering-loads/current-support-loads.js';
 import { nonFeaEnrichmentStore } from './enrichment/non-fea-enrichment-store.js';
+import { WorkspaceState } from './workspace-state.js';
 import { sampleAssumptionItems, sampleAssumptionNoticeMarkup, sampleAssumptionSources } from './sample-project/sample-assumption-notice.js';
 import { buildSupportLoadSchedule } from './report/support-load-schedule.js';
 import { scheduleCsv, schedulePrintHtml, scheduleWorkbook } from './report/support-load-schedule-export.js';
@@ -1194,6 +1195,9 @@ export function createWorkflowReadiness(context, topologyCheck) {
     masterDataReady: masterDataAudit.ready,
     masterDataActionCount: masterDataAudit.missingCount,
     enrichmentUnresolvedCount: validationEvaluated ? safeEnrichmentUnresolvedCount() : null,
+    // Accepted values reviewed on another model (e.g. before a 3D Edit commit):
+    // the Run refuses them until they are re-checked (never rebound silently).
+    enrichmentRebindCount: acceptedValuesToRecheck(),
     validationReady: commonInput.report?.packageState === 'READY',
     validationState: commonInput.report?.packageState || 'NOT_EVALUATED',
     validationEvaluated,
@@ -1328,6 +1332,15 @@ function safePdBlockerCount() {
  * Each missing token is "entityId:FIELD" — distinct entityIds gives the entity count.
  * Returns null when coverage is clear or the projection is unavailable.
  */
+/** Accepted values bound to a model other than the one loaded now (0 when none). */
+function acceptedValuesToRecheck() {
+  const snapshot = nonFeaEnrichmentStore.getSnapshot();
+  const current = WorkspaceState.getSnapshot()?.dataset?.sharedModel?.semanticHash || '';
+  const bound = snapshot.boundSourceSemanticHash || '';
+  if (!snapshot.acceptedRecords.length || !bound || !current) return 0;
+  return snapshot.stale || bound !== current ? snapshot.acceptedRecords.length : 0;
+}
+
 function safeEnrichmentUnresolvedCount() {
   try {
     const projection = createCurrentNonFeaWorkspaceStatusProjection();

@@ -85,7 +85,16 @@ export function buildStepStates({ readiness = {}, runState = 'NONE', accuracyRef
     : { done: false, count: masterCount, short: masterCount ? plural(masterCount, 'missing', 'missing') : 'Load masters', sentence: masterCount ? `${plural(masterCount, 'required master')} not loaded or not mapped.` : 'Load and map the required masters.' };
 
   const unresolved = r.enrichmentUnresolvedCount ?? null;
-  if (r.masterDataReady !== true) {
+  const recheck = r.enrichmentRebindCount ?? 0;
+  if (recheck > 0) {
+    // The model changed (e.g. a 3D Edit commit) after these values were accepted.
+    own.enrichment = {
+      done: false,
+      count: recheck,
+      short: 'Re-check values',
+      sentence: `The model changed after ${plural(recheck, 'value was', 'values were')} accepted. Open Enrichment & Overrides and press "Re-check accepted values" before the Run.`,
+    };
+  } else if (r.masterDataReady !== true) {
     own.enrichment = { done: false, count: 0, short: null, sentence: 'Waits for the masters.' };
   } else if (unresolved === null) {
     own.enrichment = { done: true, count: 0, sentence: 'Every component has its values, or none is known to be missing yet.' };

@@ -285,6 +285,14 @@ Code in `src/workspace/accuracy/`. It reads the Run's results and changes no loa
 - Check Topology findings keep their own plain words (`routes/continuity-review-words.js`).
 - Still showing ids: the Enrichment ledgers (field ids, authority names, coverage causes) and the Calculation Defaults status and method ids.
 
+### 6.10 3D Edit → Load Calc round trip (next-5 step 4, 2026-12-04)
+- **Commit path:** `TopologyEditLifecycleController.commitDraft()` → `prepareTopologyEditWorkspaceCommit` → `applyCanonicalTopologyToWorkspaceEntities` (`topology-edit-source-adapter.js`) → `rebuildWorkspaceDataset` → `WorkspaceState.loadDataset`. The new model hash puts the Run out of date (STALE) and the schedule export refuses it.
+- **Writeback rule:** an entity changes only when one of its own nodes moved. Supports translate by their resolved node's displacement; junctions are rewritten only when a node of theirs moved. On 1885S a Move +Z of one pipe node changes exactly 2 entities and no support site.
+- **Supports block moves:** `assertNoTopologyEditSupportGeometryDependencies` refuses a MOVE_NODE whose pipes carry a support (code SUPPORT_GEOMETRY_POLICY_REQUIRED). The button is disabled with the reason; a refused command says it in words (`topology-edit-command-words.js`). 125 of 169 nodes can be moved on 1885S.
+- **Accepted values after a commit:** the enrichment store keeps the values bound to the old model. `acceptedValuesToRecheck()` in the controller counts them; the step bar makes Enrichment next with "Re-check values", and the button "Re-check accepted values" (`recheckAcceptedValues`) rebinds them by exact match only. The Run refuses until then. Nothing is rebound silently.
+- **What changes in the loads:** only on the route of the moved pipe. Moving a 0.05 m longer pipe adds 0.050 m × 2.198 kg/m × g = 1.078 N in EMPTY (1.215 N in OPE and HYD); equilibrium passes.
+- **Editable in 3D:** pipe, valve and tee rows (`EDITABLE_TYPES`); other rows say so.
+
 ## 7. Directions, signs, units
 - Source frame: +Z is up; lengths in mm, forces in N (the views show kN), temperatures in °C.
 - Restraint table directions are relative to the pipe at the site:
@@ -315,7 +323,7 @@ Project Data is hashed into the Run seal, so any write here puts the Run out of 
 
 ## 9. Tests and checks
 
-- **`npm test`** runs every `tests/*.test.mjs` file (node:test, one process per file) and the scripts in `scripts/check-manifest.json`. Expect all to pass: 353/353 on 2026-12-04 (348 on `main` after phase 3, plus the 3D line-end picker file, the project file test and the three step-3 files). The client Line List e2e file counts as passed when it skips.
+- **`npm test`** runs every `tests/*.test.mjs` file (node:test, one process per file) and the scripts in `scripts/check-manifest.json`. Expect all to pass: 355/355 on 2026-12-04 (348 on `main` after phase 3, plus the 3D line-end picker file, the project file test, the three step-3 files and the two step-4 files). The client Line List e2e file counts as passed when it skips.
 - **End-to-end** (`tests/e2e/`, about 6 s per run, no browser): `headless-1885s-run.mjs` drives the app's own controllers in the browser benchmark's order.
   - It runs once per process (singleton stores).
   - It records the Run refusal, then skips the 2 continuity dead ends as a test assumption.
@@ -346,6 +354,7 @@ Project Data is hashed into the Run seal, so any write here puts the Run out of 
   - `tests/guidance-messages.test.mjs` covers the table and the empty app's Input Check page.
   - `tests/guidance-1885s.test.mjs` walks every code the 1885S flow raises (Input Check rows, "Generate proposals" with values, Project Data or masters cleared, and the Check Topology findings). Each code has a message, and the page shows no code outside its folds (`tests/helpers/guidance-check.mjs`).
   - A new code fails that test until it is added to the table.
+- **3D Edit round trip (next-5 step 4):** `tests/e2e-1885s-3d-edit-roundtrip.test.mjs`: a node on supported pipe is refused with 0 edits; Move +Z 100 mm and Commit change only the 2 moved entities, put the Run out of date, block the export and ask to re-check accepted values; after the re-check and Run, the loads change only on that pipe's route and equilibrium passes. Also `tests/topology-edit-support-placement-writeback.test.mjs` (supports move only with their node) and `tests/topology-edit-command-words.test.mjs`.
 - **Schedule (phase 3):** `tests/support-load-schedule.test.mjs`: the columns add up to the Run totals, the CSV round trip matches, the XLSX values equal the CSV values, and a blocked schedule refuses every export.
 - **Benchmarks:**
   - `node benchmarks/checks/1885s-results-table.mjs [--sample]` rebuilds the ROADMAP results table; it fails if a column does not add up to the Run.
@@ -417,4 +426,6 @@ Each input below has a place in the app already (phases 1–3); none needs new c
   - `engineering-model-controller.js` has a 300-line limit.
   - **Project Data is hashed into the Run seal.** Any Project Data write puts the Run out of date. Settings that change no load get their own store, as `accuracy/accuracy-settings-store.js` does.
   - The 3D "Pipe continuity" list is drawn again on every change; keep the selected row in view (`select(id, { scroll: true })`) or the owner loses their place.
+  - A 3D Edit commit changes the model hash, so every accepted enrichment value must be re-checked ("Re-check accepted values") before the Run. A test that commits in 3D must do this step too.
+  - The 3D Edit writeback must not move entities whose nodes did not move; before step 4 it snapped every support to its node on each commit.
   - Line-end keys contain branch names with `"` (for example `6"`): escape them in HTML attributes and unescape them when reading markup back.

@@ -39,6 +39,21 @@ test('Every state has exactly one next while a step is not done, and none when a
   assert.match(stepHeadingMarkup(byId(allDone, 'results')), /^<p class="load-calc-step-heading" data-step-heading="results" data-step-state="done" data-step-count="0"><strong>Step 8 · Results:<\/strong>/u);
 });
 
+test('Accepted values reviewed on another model (a 3D Edit commit): Enrichment is next and says to re-check them', () => {
+  const states = buildStepStates({
+    readiness: {
+      datasetReady: true, topologyCheckReady: true, masterDataReady: true, enrichmentUnresolvedCount: null,
+      enrichmentRebindCount: 117, validationEvaluated: true, validationReady: true, projectDataBlockerCodes: [],
+    },
+    runState: 'STALE',
+  });
+  assert.equal(states.nextStepId, 'enrichment');
+  assert.equal(byId(states, 'enrichment').status, 'Re-check values');
+  assert.equal(byId(states, 'enrichment').count, 117);
+  assert.match(byId(states, 'enrichment').sentence, /^The model changed after 117 values were accepted. .*Re-check accepted values/u);
+  assert.equal(byId(states, 'run').status, 'Out of date');
+});
+
 // The 1885S flow, through the app's own controllers and stores.
 const run = await runHeadless1885S();
 const { createWorkflowReadiness } = await import('../src/workspace/load-calc-consumer-controller.js');

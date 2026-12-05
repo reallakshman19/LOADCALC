@@ -41,7 +41,7 @@ Severity: **P0** blocks the core use, **P1** misleads or confuses users,
 | # | Sev | Finding | Evidence |
 | --- | --- | --- | --- |
 | E1 | P1 | On the benchmark model, the status bar shows **"Basis: incomplete"** and command notes say BLOCKED. Elbows are "read-only in the current implementation slice". | 169 nodes, 127 edges, 139 supports. Note: "endpoint … must be graph-open on exactly edge …". |
-| E2 | P1 | Could not stage an edit in the audit. With an edge selected, *Move +Z* left the draft at "Clean · 0 edits", and selection jumped to another node. | It is not verified whether a 3D Edit commit updates the Load Calc inputs. |
+| E2 | P1 | Could not stage an edit in the audit. With an edge selected, *Move +Z* left the draft at "Clean · 0 edits", and selection jumped to another node. | It is not verified whether a 3D Edit commit updates the Load Calc inputs. **2026-12-04 (next-5 step 4):** verified by a test: the commit updates the inputs and the Run goes out of date. Move +Z stages 1 edit on a node whose pipes carry no support; on supported pipe it is refused with a reason (button disabled). Selection did not jump. |
 | E3 | P1 | The DOM holds **1,533 buttons**, with controls duplicated (8× "Move +Z"). This hurts accessibility and makes the UI hard to test or automate. | Counted in the browser. |
 | E4 | P2 | The Engineering table opens as an overlay covering the viewport, so you can't see what you selected. | Screenshot during the audit. |
 | E5 | P2 | The 3D Edit chunk is 1.15 MB, loaded lazily (see `vite.config.js`). | Accepted for now. |
@@ -533,11 +533,11 @@ Run completes for EMPTY / OPE / HYD (87.6 / 100.4 / 104.0 kN). Force and moment 
 - Check the 0.00 mm CENTERLINE_CLASH findings at elbow joints, and fix the checker if they are false positives.
 
 ### Phase 3 — 3D Edit ↔ Load Calc round trip (1–2 weeks) · fixes E1–E4
-- Add a test for the round trip: select a pipe, *Move +Z 100 mm*, Commit, then show that Load Calc's topology and results update and go stale correctly.
+- ~~Add a test for the round trip: select a pipe, *Move +Z 100 mm*, Commit, then show that Load Calc's topology and results update and go stale correctly.~~ **Built 2026-12-04 (next-5 step 4, branch `step4-3d-roundtrip`, draft PR #9):** the test passes; it found and fixed supports moving on every commit (up to 375 mm) and the Run refused after a commit with no guidance. See [docs/AGENT-SPEC.md](docs/AGENT-SPEC.md) section 6.10.
 - Work out why the benchmark shows "Basis: incomplete", and fix it or explain it in the UI.
 - Remove duplicate controls: one command bar, with context-sensitive actions. Target under 300 buttons in the DOM.
 - Make the Engineering table a docked panel, not an overlay.
-- Lift the elbow "read-only" limit, or say clearly in the UI which component types can be edited.
+- ~~Lift the elbow "read-only" limit, or say clearly in the UI which component types can be edited.~~ **2026-12-04:** read-only rows now name the editable types (pipe, valve, tee), and a refused move says why. The limit itself stays.
 
 ### Phase 4 — Engine consolidation (2–3 weeks) · fixes L8, L9, L10
 - Pick one authoritative support-load engine for "Run". Keep the others only as checks and label them in the UI, or remove them.
@@ -553,6 +553,6 @@ Run completes for EMPTY / OPE / HYD (87.6 / 100.4 / 104.0 kN). Force and moment 
 ## Not verified in this audit
 
 - Numerical correctness of any support load: no run reached Results.
-- 3D Edit commit behaviour and its effect on Load Calc.
+- ~~3D Edit commit behaviour and its effect on Load Calc.~~ Verified 2026-12-04 (next-5 step 4).
 - Persistence across reloads (IndexedDB/localStorage stores exist but weren't exercised).
 - Performance on models larger than the 279-entity benchmark.

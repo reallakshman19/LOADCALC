@@ -13,6 +13,8 @@ import {
 } from './topology-edit-table-properties-view.js';
 import { topologyEditTableRowWindow } from './topology-edit-table-row-window.js';
 import { applyTopologyEditTableSplitterLayout } from './topology-edit-table-splitter-runtime.js';
+import { EDITABLE_TYPES } from './topology-edit-table-engineering-editor.js';
+import { topologyEditReadOnlyRowText } from '../topology-edit/topology-edit-command-words.js';
 
 export function renderTopologyEditTableGrid(runtime) {
   const element = runtime.element;
@@ -151,7 +153,7 @@ function editorHtml(row, stagedIntents, runtime) {
   );
   if (engineering) return engineering;
   const identity = `<div class="topology-edit-table__identity"><strong>${escapeHtml(row.fields.tag ?? row.identity.canonicalId)}</strong><code>${escapeHtml(row.identity.canonicalId)}</code><span>${escapeHtml(row.elementType)}</span></div>`;
-  return `<section class="topology-edit-table__editor">${identity}<p>This row is read-only in the current implementation slice. Its exact identity, engineering properties and custody remain visible below.</p></section>`;
+  return `<section class="topology-edit-table__editor">${identity}<p data-read-only-row>${escapeHtml(topologyEditReadOnlyRowText(row.elementType, EDITABLE_TYPES))}</p></section>`;
 }
 
 function stagedPanel(runtime) {
