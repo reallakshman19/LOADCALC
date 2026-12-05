@@ -2,7 +2,7 @@
 
 Written 2026-11-26 for the next agent or engineer, kept up to date since. **Start with [docs/handover-report-2026-12-04.md](docs/handover-report-2026-12-04.md)** (where everything stands, in one place), then [docs/AGENT-SPEC.md](docs/AGENT-SPEC.md), the full specification (rules, pipeline, methods, tests, numbers, gotchas). Next work: [docs/next-5-coding-steps.md](docs/next-5-coding-steps.md) (the earlier [next-3-phases-plan.md](docs/next-3-phases-plan.md) is done). Kickoff prompt for a new agent: [docs/new-agent-prompt.md](docs/new-agent-prompt.md). Also [ROADMAP.md](ROADMAP.md) (history and results tables) and [docs/guide-line-stop-load-plan.md](docs/guide-line-stop-load-plan.md).
 
-## 0k. Checkpoint 2026-12-05: next-5 merged; Calculation Defaults names its entries (branch `calc-defaults-stale-entry`, not pushed)
+## 0k. Checkpoint 2026-12-05: next-5 merged; Calculation Defaults names its entries (branch `calc-defaults-stale-entry`, draft PR #11)
 
 - **Merged:** on the owner's "merge, proceed", PRs #5–#10 went into `main` in order as merge commits (each stacked PR re-pointed at `main` first). Branches are kept.
 - **Calculation Defaults:** the step bar and the page heading named nothing ("1 issue"). Now: "1 Calculation Defaults issue to fix (Project Data): The entry "Operating fluid densities" cites the Line List, which has changed since it was saved: check the value against the Line List loaded now and save it again." The Input Check sentence for STALE_SOURCE_HASH no longer says "set for another model". AGENT-SPEC 6.11.
