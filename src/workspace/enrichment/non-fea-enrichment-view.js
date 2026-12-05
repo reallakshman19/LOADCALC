@@ -14,6 +14,7 @@ import { buildLoadCalcMasterEnrichmentProposals } from '../load-calc-master-cand
 import { masterDataController } from '../master-data-controller.js';
 import { projectDataStore } from '../project-data/project-data-store.js';
 import { WorkspaceState } from '../workspace-state.js';
+import { detailsForCheckingMarkup, guidanceActionMarkup, guidanceForRows } from '../workflow/guidance-messages.js';
 import { nonFeaEnrichmentStore } from './non-fea-enrichment-store.js';
 
 const VALIDATE_INPUT_CAUSES_BY_FIELD = Object.freeze({
@@ -77,7 +78,7 @@ function markup(snapshot, derived, sourceModel) {
       <div><div class="nfe__title"><span class="panel-eyebrow">COMMON PREPROCESSING</span><span class="nfe__badge">PHASE 3 · ENRICHMENT & OVERRIDES</span></div>
         <h2>Enrichment & Overrides</h2><p>Review exact source-bound evidence without mutating the imported model or repairing topology.</p></div>
       <div class="nfe__actions">
-        <button type="button" data-load-calc-tab="preflight">Open Validate Input</button>
+        <button type="button" data-load-calc-tab="preflight">Open Input Check</button>
         <label>Import legacy records / sidecar<input type="file" accept=".json,.csv,application/json,text/csv" data-enrichment-import hidden></label>
         <button type="button" data-enrichment-generate-master>Generate proposals from approved masters</button>
         <button type="button" data-enrichment-review-fitting-weights>Review fitting weights…</button>
@@ -295,6 +296,7 @@ function stageMigration(sourceModel, payload) {
  * approximate matches is surfaced in the resulting status message.
  */
 function generateMasterProposals() {
+  proposalGuidance = null;
   const dataset = WorkspaceState.getSnapshot()?.dataset;
   if (!dataset?.sharedModel) throw new TypeError('An active dataset is required.');
   const result = buildLoadCalcMasterEnrichmentProposals({
@@ -303,10 +305,9 @@ function generateMasterProposals() {
     projectProfile: projectDataStore.getProfile(),
   });
   if (result.proposals.length === 0) {
-    const detail = result.blockers.length
-      ? ` ${result.blockers.length} blocker(s): ${[...new Set(result.blockers.map((row) => row.code))].join(', ')}.`
-      : '';
-    throw new TypeError(`No approved-master proposal could be derived for ${result.summary.pipeCount} pipe(s).${detail}`);
+    // Plain guidance with a button per cause; the codes go under "Details for checking".
+    proposalGuidance = guidanceForRows(result.blockers);
+    throw new TypeError(`${NO_PROPOSAL_TEXT}${result.summary.pipeCount} pipe${result.summary.pipeCount === 1 ? '' : 's'}.`);
   }
   result.proposals.forEach((proposal) => nonFeaEnrichmentStore.stageProposal(proposal));
   nonFeaEnrichmentStore.setMessage(
@@ -398,7 +399,15 @@ function table(headers, rows) {
   return `<div class="table-wrap"><table><thead><tr>${headers.map((header) => `<th>${escape(header)}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;
 }
 function blockerList(rows) { return rows?.length ? `<ul class="blockers">${rows.map((row) => `<li><strong>${escape(row.code)}</strong> · ${escape(row.path)} · ${escape(row.message)}</li>`).join('')}</ul>` : ''; }
-function messages(snapshot, derived) { return [snapshot.error && `<p class="message error">${escape(snapshot.error)}</p>`, derived.error && `<p class="message error">${escape(derived.error)}</p>`, snapshot.message && `<p class="message">${escape(snapshot.message)}</p>`].filter(Boolean).join(''); }
+/** Why "Generate proposals" made none: kept with the error it explains. */
+const NO_PROPOSAL_TEXT = 'No proposal could be made from the approved masters for ';
+let proposalGuidance = null;
+function proposalGuidanceMarkup(snapshot) {
+  if (!proposalGuidance?.length || !String(snapshot.error || '').startsWith(NO_PROPOSAL_TEXT)) return '';
+  return `<ul class="message error guidance-lines" data-proposal-guidance>${proposalGuidance.map((line) => `<li data-guidance-code="${escape(line.code)}"><span>${escape(line.sentence)}</span> ${guidanceActionMarkup(line.action)}</li>`).join('')}</ul>`
+    + detailsForCheckingMarkup(proposalGuidance.map((line) => `<code>${escape(line.code)}</code> · ${line.count} row(s) · first: ${escape(line.rows[0]?.path || '')} — ${escape(line.rows[0]?.message || '')}`));
+}
+function messages(snapshot, derived) { return [snapshot.error && `<p class="message error">${escape(snapshot.error)}</p>`, proposalGuidanceMarkup(snapshot), derived.error && `<p class="message error">${escape(derived.error)}</p>`, snapshot.message && `<p class="message">${escape(snapshot.message)}</p>`].filter(Boolean).join(''); }
 function metric(label, value, state = '') { return `<article class="metric ${state}"><span>${escape(label)}</span><strong>${escape(value)}</strong></article>`; }
 function option(value) { return `<option value="${escape(value)}">${escape(value)}</option>`; }
 function statusClass(value) { const token = String(value || ''); return token.includes('READY') || token === 'CURRENT' ? 'ready' : token.includes('BLOCK') || token === 'STALE' ? 'blocked' : 'warning'; }

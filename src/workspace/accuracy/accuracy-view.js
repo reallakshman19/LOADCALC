@@ -43,6 +43,11 @@ export function clearAccuracyReference() {
   reference = null;
 }
 
+/** Whether a reference result is loaded (the step bar's Accuracy state). */
+export function hasAccuracyReference() {
+  return reference !== null;
+}
+
 /** Use a parsed reference (tests and the upload). */
 export function setAccuracyReference(parsed) {
   reference = parsed;

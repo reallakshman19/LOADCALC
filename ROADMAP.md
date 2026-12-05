@@ -522,7 +522,11 @@ Run completes for EMPTY / OPE / HYD (87.6 / 100.4 / 104.0 kN). Force and moment 
 - Pipe continuity (2026-11-29): Check Topology shows what the Run uses, problems are fixed or skipped before Run, labels and a panel in 3D Edit, and the Run joins the pipe at confirmed joints (see Phase 1, "Pipe continuity").
 - Still open below: the step-state single source, error guidance, and Line List derivation.
 
-- Make one source compute the step states (counts, NEXT/blocked/done), so the cards, panels and headings agree. Add a test for it.
+- ~~Make one source compute the step states (counts, NEXT/blocked/done), so the cards, panels and headings agree. Add a test for it.~~ **Built 2026-12-04 (next-5 step 3, branch `step3-step-states`, draft PR #8):**
+  - `workflow/step-states.js` sets every step's state, count and sentence. Only one step is "next".
+  - The Input Check page no longer says "STEP 5". A stale seal is no longer counted as an input issue (L4).
+  - The Input Check issues and a failed "Generate proposals" show a plain sentence and a button, with the codes under "Details for checking" (L6 in part, L7). Example: "43 pipes have no Line List entry" → [Import Line List].
+  - The Enrichment ledgers and the Calculation Defaults ids still show. See AGENT-SPEC 6.9.
 - ~~Plain-language pass: hide internal codes, hashes and receipts behind "Technical details".~~ Done for Results and the header, 2026-11-29 (other steps still show some codes).
 - Replace error dumps with guidance. Example: "43 pipes have no Line List entry → Import Line List / derive from source".
 - **Derive the Line List from the source:** `Sjson.json` already carries line IDs and spec codes. Offer this as a reviewed proposal, consistent with the app's "proposals, never silent writes" rule.

@@ -89,26 +89,13 @@ assert.match(
 );
 
 const inputCheckViewSource = readFileSync(new URL('../src/workspace/non-fea-input-check-view.js', import.meta.url), 'utf8');
-assert.match(
-  inputCheckViewSource,
-  /SECTION_COVERAGE_INCOMPLETE:\s*Object\.freeze\(\{\s*tab:\s*'enrichment'/u,
-  'section coverage must navigate to its owning enrichment surface',
-);
-assert.match(
-  inputCheckViewSource,
-  /FLEXURAL_COVERAGE_INCOMPLETE:\s*Object\.freeze\(\{\s*tab:\s*'enrichment'/u,
-  'flexural coverage must navigate to its owning enrichment surface',
-);
-assert.match(
-  inputCheckViewSource,
-  /MASS_COVERAGE_INCOMPLETE:\s*Object\.freeze\(\{\s*tab:\s*'enrichment'/u,
-  'mass coverage must navigate to its owning enrichment surface',
-);
-assert.match(
-  inputCheckViewSource,
-  /MASTER_NOT_READY:\s*Object\.freeze\(\{\s*tab:\s*'masters'/u,
-  'master readiness must navigate to Import Masters rather than enrichment',
-);
+// The cause buttons come from the one guidance table (next-5 step 3).
+const { GUIDANCE } = await import('../src/workspace/workflow/guidance-messages.js');
+assert.match(inputCheckViewSource, /guidanceActionMarkup\(/u, 'the Input Check cause buttons come from the guidance table');
+assert.equal(GUIDANCE.SECTION_COVERAGE_INCOMPLETE.action.tab, 'enrichment', 'section coverage must navigate to its owning enrichment surface');
+assert.equal(GUIDANCE.FLEXURAL_COVERAGE_INCOMPLETE.action.tab, 'enrichment', 'flexural coverage must navigate to its owning enrichment surface');
+assert.equal(GUIDANCE.MASS_COVERAGE_INCOMPLETE.action.tab, 'enrichment', 'mass coverage must navigate to its owning enrichment surface');
+assert.equal(GUIDANCE.MASTER_NOT_READY.action.tab, 'masters', 'master readiness must navigate to Master Data rather than enrichment');
 assert.match(inputCheckViewSource, /SHARED CAUSE/u, 'shared causes must be labeled explicitly');
 assert.match(inputCheckViewSource, /SINGLE CAUSE/u, 'single-scope causes must be labeled explicitly');
 assert.match(inputCheckViewSource, /GATE ROLLUP/u, 'derived gate rollups must be labeled explicitly');
