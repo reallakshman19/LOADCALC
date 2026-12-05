@@ -2,7 +2,7 @@
 
 Written 2026-11-26 for the next agent or engineer, kept up to date since. **Start with [docs/handover-report-2026-12-04.md](docs/handover-report-2026-12-04.md)** (where everything stands, in one place), then [docs/AGENT-SPEC.md](docs/AGENT-SPEC.md), the full specification (rules, pipeline, methods, tests, numbers, gotchas). Next work: [docs/next-5-coding-steps.md](docs/next-5-coding-steps.md) (the earlier [next-3-phases-plan.md](docs/next-3-phases-plan.md) is done). Kickoff prompt for a new agent: [docs/new-agent-prompt.md](docs/new-agent-prompt.md). Also [ROADMAP.md](ROADMAP.md) (history and results tables) and [docs/guide-line-stop-load-plan.md](docs/guide-line-stop-load-plan.md).
 
-## 0l. Checkpoint 2026-12-05: 3D Edit operation panel in plain words (branch `topology-edit-operation-words`, stacked on PR #11, not pushed)
+## 0l. Checkpoint 2026-12-05: 3D Edit operation panel in plain words (branch `topology-edit-operation-words`, draft PR #12, stacked on PR #11)
 
 - **Fix:** with a node selected, the 3D Edit "Professional operation" box showed "NEEDS_INPUT" and "TopologyEditProfessionalOperationSession: edgeId is required.". It now shows "Needs input" and "Select one pipe (click the pipe itself, not a node).". Codes stay in data attributes; the planner's message is the hover title. AGENT-SPEC 6.10.
 - **Checked:** `tests/topology-edit-operation-capability-words.test.mjs` (fails without the fix); full suite 359/359 on this branch; lint 0 errors (33 warnings). Browser, 1885S, 3D Edit, a node selected: the box reads "Needs input · Select one pipe (click the pipe itself, not a node)." and no raw text is on the page.
