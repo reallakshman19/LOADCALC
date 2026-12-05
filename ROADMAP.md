@@ -24,7 +24,7 @@ Severity: **P0** blocks the core use, **P1** misleads or confuses users,
 
 | # | Sev | Finding | Evidence |
 | --- | --- | --- | --- |
-| L1 | P0 | **No dataset can reach Results.** Every pipe needs a Line List row to find its piping class, and no Line List ships with the app. | Benchmark: `Generate proposals from approved masters` → "No approved-master proposal could be derived for 43 pipe(s). 43 blocker(s): LOAD_CALC_MASTER_LINE_UNRESOLVED" (`src/workspace/load-calc-master-candidates.js:83`). |
+| L1 | P0 | **No dataset can reach Results.** Every pipe needs a Line List row to find its piping class, and no Line List ships with the app. | Benchmark: `Generate proposals from approved masters` → "No approved-master proposal could be derived for 43 pipe(s). 43 blocker(s): LOAD_CALC_MASTER_LINE_UNRESOLVED" (`src/workspace/load-calc-master-candidates.js:83`). **2026-12-05 (next-5 step 5):** with no Line List, Master Data now proposes each line's row from the model's branch names (line number, service, piping class, size); once approved, every pipe finds its line. |
 | L2 | P0 | Input Check stays blocked even after the master step. | Demo: 9 blockers, including MASTER_NOT_READY, ACTIVE_SOURCE_HASH_MISSING, MISSING_VALUE and STALE_SOURCE_HASH. "14 components still need mass evidence". "1 of 15 governed entities resolved". |
 | L3 | P1 | **Run claims "ONE-CLICK" while inputs are blocked.** Pressing it shows an internal message and leaves the page where it was. | Message: "A product screening snapshot requires a fully READY Common Input checker report." |
 | L4 | P1 | Step counts and states disagree. | Step 2's card says "8 BLOCKERS" while the panel lists 10 findings. Four steps say "NEXT" at once. Step 5 says "AFTER MASTERS" while step 4 is still "NEXT". The Input Check page is titled "STEP 5", but the navigation shows it as step 6. |
@@ -529,7 +529,7 @@ Run completes for EMPTY / OPE / HYD (87.6 / 100.4 / 104.0 kN). Force and moment 
   - The Enrichment ledgers and the Calculation Defaults ids still show. See AGENT-SPEC 6.9.
 - ~~Plain-language pass: hide internal codes, hashes and receipts behind "Technical details".~~ Done for Results and the header, 2026-11-29 (other steps still show some codes).
 - Replace error dumps with guidance. Example: "43 pipes have no Line List entry → Import Line List / derive from source".
-- **Derive the Line List from the source:** `Sjson.json` already carries line IDs and spec codes. Offer this as a reviewed proposal, consistent with the app's "proposals, never silent writes" rule.
+- ~~**Derive the Line List from the source:** `Sjson.json` already carries line IDs and spec codes. Offer this as a reviewed proposal, consistent with the app's "proposals, never silent writes" rule.~~ **Built 2026-12-05 (next-5 step 5, branch `step5-line-list-proposal`):** see [docs/AGENT-SPEC.md](docs/AGENT-SPEC.md) section 6.11.
 - Check the 0.00 mm CENTERLINE_CLASH findings at elbow joints, and fix the checker if they are false positives.
 
 ### Phase 3 — 3D Edit ↔ Load Calc round trip (1–2 weeks) · fixes E1–E4

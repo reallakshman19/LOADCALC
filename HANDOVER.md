@@ -2,6 +2,15 @@
 
 Written 2026-11-26 for the next agent or engineer, kept up to date since. **Start with [docs/handover-report-2026-12-04.md](docs/handover-report-2026-12-04.md)** (where everything stands, in one place), then [docs/AGENT-SPEC.md](docs/AGENT-SPEC.md), the full specification (rules, pipeline, methods, tests, numbers, gotchas). Next work: [docs/next-5-coding-steps.md](docs/next-5-coding-steps.md) (the earlier [next-3-phases-plan.md](docs/next-3-phases-plan.md) is done). Kickoff prompt for a new agent: [docs/new-agent-prompt.md](docs/new-agent-prompt.md). Also [ROADMAP.md](ROADMAP.md) (history and results tables) and [docs/guide-line-stop-load-plan.md](docs/guide-line-stop-load-plan.md).
 
+## 0j. Checkpoint 2026-12-05: next-5 step 5, Line List rows from the model source (branch `step5-line-list-proposal`, not pushed)
+
+- **What it does:** Master Data → Line List shows "Line List rows from the model". The source's branch names give each line's number, service, piping class and size, with the branch name as the source. Material, phase, density, insulation thickness and T2 stay blank and are listed. Approve per line or all; uploaded rows always win; differences are listed. Results and the schedule name each line whose row came from the model. AGENT-SPEC 6.11.
+- **On 1885S:** the 5 derived lines equal the sample Line List's 5 lines (same class and size). With the sample Line List nothing is proposed or changed. With no Line List, approving gives all 43 pipes their line, Master Data is done, the Run goes out of date, and Input Check lists the 1 Project Data entry that cites the old Line List hash.
+- **Fix on the way:** the bar called Input Check READY from the last saved report while its page listed new issues; the live count now wins (own commit and test).
+- **Checked:** full suite 357/357; lint 0 errors (33 warnings); build OK. In the browser: panel shows 5 covered lines with the sample Line List; with it cleared, "Approve all 5" makes the Line List tab READY and Master Data Done; Input Check bar, heading and page agree (2 issues).
+- **Not done:** no second, non-client model run. The Calculation Defaults page does not say which entry is stale (it shows "1 issue" only). Accepted values derived from an earlier Line List stay accepted after the Line List changes (existing behaviour). Save and Open keep the model rows (same hash, checked by a one-off script, not a suite test).
+- **Pinned numbers:** unchanged.
+
 ## 0i. Checkpoint 2026-12-04: next-5 step 4, 3D Edit → Load Calc round trip (branch `step4-3d-roundtrip`, draft PR #9)
 
 - **Round-trip test** (`tests/e2e-1885s-3d-edit-roundtrip.test.mjs`): Move +Z 100 mm on a pipe node, Commit → only 2 entities change, Run out of date, export blocked, Enrichment asks to re-check → re-check, Run → current, export open, equilibrium passes, loads change only on that pipe's route (+1.078 N EMPTY, hand-checked).
