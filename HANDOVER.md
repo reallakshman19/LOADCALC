@@ -1,8 +1,22 @@
 # LOADCALC handover
 
-Written 2026-11-26 for the next agent or engineer, kept up to date since. **Start with [docs/AGENT-SPEC.md](docs/AGENT-SPEC.md)**, the full current specification (rules, pipeline, methods, tests, numbers, gotchas). Next work: [docs/next-3-phases-plan.md](docs/next-3-phases-plan.md). Kickoff prompt for a new agent: [docs/new-agent-prompt.md](docs/new-agent-prompt.md). Also [ROADMAP.md](ROADMAP.md) (history and results tables) and [docs/guide-line-stop-load-plan.md](docs/guide-line-stop-load-plan.md).
+Written 2026-11-26 for the next agent or engineer, kept up to date since. **Start with [docs/handover-report-2026-12-04.md](docs/handover-report-2026-12-04.md)** (where everything stands, in one place), then [docs/AGENT-SPEC.md](docs/AGENT-SPEC.md), the full specification (rules, pipeline, methods, tests, numbers, gotchas). Next work: [docs/next-5-coding-steps.md](docs/next-5-coding-steps.md) (the earlier [next-3-phases-plan.md](docs/next-3-phases-plan.md) is done). Kickoff prompt for a new agent: [docs/new-agent-prompt.md](docs/new-agent-prompt.md). Also [ROADMAP.md](ROADMAP.md) (history and results tables) and [docs/guide-line-stop-load-plan.md](docs/guide-line-stop-load-plan.md).
 
-## 0d. Checkpoint 2026-12-03: Phase 3, support load schedule and exports (PR #4)
+## 0e. Checkpoint 2026-12-04: phases 1–3 merged; handover report and next 5 steps
+
+- PRs #2 (Phase 1), #3 (Phase 2) and #4 (Phase 3) are merged to `main`. No PR is open.
+  - #3 was rebase-merged.
+  - #4 had `main` merged into it to resolve a HANDOVER conflict, then was squash-merged.
+- On `main`: 348/348 tests, lint 0 errors, build OK, CI passed.
+- New: [docs/handover-report-2026-12-04.md](docs/handover-report-2026-12-04.md), a full state report, and [docs/next-5-coding-steps.md](docs/next-5-coding-steps.md), the plan:
+  1. Phase 1 leftovers;
+  2. save and reopen a project;
+  3. one source for step states;
+  4. 3D Edit ↔ Load Calc round-trip test;
+  5. propose the Line List from the model source.
+- Still waiting on the owner: the CAESAR II file, the small-load floor, the friction case (OPE until answered), extra schedule columns (none until answered), line ends, the expansion table, guide capacities and PTFE plates.
+
+## 0d. Checkpoint 2026-12-03: Phase 3, support load schedule and exports (merged to main as PR #4)
 
 - Phase 2 (the accuracy check) is merged to main as PR #3; its checkpoint is "0c" below.
 - **`src/workspace/report/support-load-schedule.js`:** `buildSupportLoadSchedule` builds one row per support from the Run results.

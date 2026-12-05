@@ -2,6 +2,10 @@
 
 Written after movement-based friction. Read [AGENT-SPEC.md](AGENT-SPEC.md) first.
 
+**Status 2026-12-04: done.** Phases 1–3 are merged (PRs #2, #3, #4). What is still open moved to [next-5-coding-steps.md](next-5-coding-steps.md):
+- Phase 1: the 3D line-end picker and the spec text.
+- Phase 2: step 6, which waits for the owner's CAESAR II file.
+
 All three phases keep the owner rules: empirical only (no whole-system stiffness solve), ACCURATE / SCREENING / ESTIMATE labels, SAMPLE ASSUMPTIONS labelled, no client documents in the repo, and no change to pinned numbers without the owner's yes.
 
 | Phase | Goal | Needs from the owner to build | Needs from the owner to finish |
