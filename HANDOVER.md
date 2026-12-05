@@ -2,6 +2,14 @@
 
 Written 2026-11-26 for the next agent or engineer, kept up to date since. **Start with [docs/handover-report-2026-12-04.md](docs/handover-report-2026-12-04.md)** (where everything stands, in one place), then [docs/AGENT-SPEC.md](docs/AGENT-SPEC.md), the full specification (rules, pipeline, methods, tests, numbers, gotchas). Next work: [docs/next-5-coding-steps.md](docs/next-5-coding-steps.md) (the earlier [next-3-phases-plan.md](docs/next-3-phases-plan.md) is done). Kickoff prompt for a new agent: [docs/new-agent-prompt.md](docs/new-agent-prompt.md). Also [ROADMAP.md](ROADMAP.md) (history and results tables) and [docs/guide-line-stop-load-plan.md](docs/guide-line-stop-load-plan.md).
 
+## 0m. Checkpoint 2026-12-05: 3D Edit "Basis: incomplete" fixed (ROADMAP E1; branch `topology-edit-basis-status`, not pushed)
+
+- **Cause:** The 3D Edit view passed `scopeHash: null` (since the first commit), so every model showed "Basis: incomplete" and saved reviews and bookmarks were always INCOMPLETE_BASIS, never CURRENT or STALE. The editor always works on the whole model, so the scope is now "the whole model of this source" (`topologyEditWholeModelScopeHash(sourceHash)` in `viewport-presentation/topology-edit-presentation-contract.js`).
+- **Fix:** 1885S now shows "Basis: current". The hover text names what the view is tied to in plain words, or what is not known yet (before a model loads the basis is still honestly incomplete). Saved reviews can again be told current from stale. AGENT-SPEC 6.10.
+- **Checked:** `tests/topology-edit-presentation-basis-scope.test.mjs` (on 1885S's canonical topology: no scope gives INCOMPLETE, the whole-model scope gives CURRENT; a review is STALE after an edit); full suite 360/360 on this branch. Browser, 1885S, 3D Edit: the chip reads "Basis: current" with the plain hover text; no console errors.
+- **Pinned numbers:** unchanged (display only).
+- **Still open:** a second, non-client model; the CAESAR II result for 1885S; 44 of 169 nodes cannot move because their pipes carry supports.
+
 ## 0l. Checkpoint 2026-12-05: 3D Edit operation panel in plain words (branch `topology-edit-operation-words`, draft PR #12, stacked on PR #11)
 
 - **Fix:** with a node selected, the 3D Edit "Professional operation" box showed "NEEDS_INPUT" and "TopologyEditProfessionalOperationSession: edgeId is required.". It now shows "Needs input" and "Select one pipe (click the pipe itself, not a node).". Codes stay in data attributes; the planner's message is the hover title. AGENT-SPEC 6.10.
