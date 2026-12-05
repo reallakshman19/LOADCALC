@@ -133,6 +133,8 @@ test('With no Line List: approving the model\'s rows gives every pipe a line; Ma
   const preflight = stepOf('preflight');
   assert.notEqual(preflight.state, 'done', 'the bar does not call Input Check READY while its page lists issues');
   assert.equal(preflight.count, page.issues.length, 'bar count = the page\'s list');
+  assert.match(stepOf('defaults').sentence, /The entry "Operating fluid densities" cites the Line List, which has changed since it was saved/u,
+    'Calculation Defaults names the entry to check');
 
   const items = sampleAssumptionItems({ lineRows: master.normalizedRows });
   assert.match(items.at(-1), /^Line List rows for 5 line\(s\) are from the model source/u);

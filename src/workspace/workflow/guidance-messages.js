@@ -66,7 +66,7 @@ export const GUIDANCE = Object.freeze({
     action: GUIDANCE_ACTIONS.DEFAULTS,
   },
   STALE_SOURCE_HASH: {
-    sentence: () => 'Calculation Defaults were set for another model. Check them and save again.',
+    sentence: () => 'A Calculation Defaults value cites a source (the model or a master) that has changed since it was saved. Check it and save it again.',
     action: GUIDANCE_ACTIONS.DEFAULTS,
   },
   GRAVITY_BASIS_REQUIRED: {
