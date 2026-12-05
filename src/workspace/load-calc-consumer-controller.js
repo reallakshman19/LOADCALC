@@ -623,6 +623,7 @@ export class LoadCalcConsumerController {
         pane.insertAdjacentHTML('afterbegin', sampleAssumptionNoticeMarkup(sampleAssumptionItems({
           acceptedRecords: nonFeaEnrichmentStore.getSnapshot().acceptedRecords,
           profile: projectDataStore.getProfile(),
+          lineRows: masterDataController.getMasterData()?.lineList?.normalizedRows || [],
         })));
         // Support load schedule (CSV, XLSX, printable page), after the notices.
         const notices = pane.querySelectorAll('[data-sample-assumption-notice], .load-calc-continuity-used');
@@ -646,14 +647,15 @@ export class LoadCalcConsumerController {
       restraintTable = null; // the Restraints review says why
     }
     const acceptedRecords = nonFeaEnrichmentStore.getSnapshot().acceptedRecords;
+    const lineRows = masterDataController.getMasterData()?.lineList?.normalizedRows || [];
     return buildSupportLoadSchedule({
       distribution,
       horizontal: currentFrictionLoads(distribution),
       restraintTable,
       runtime: engineeringModelStore.getCurrentCommonInputExecution(),
       topologyCheck: this.topologyCheck,
-      sampleAssumptions: sampleAssumptionItems({ acceptedRecords, profile }),
-      assumptionSources: sampleAssumptionSources({ acceptedRecords }),
+      sampleAssumptions: sampleAssumptionItems({ acceptedRecords, profile, lineRows }),
+      assumptionSources: sampleAssumptionSources({ acceptedRecords, lineRows }),
     });
   }
 

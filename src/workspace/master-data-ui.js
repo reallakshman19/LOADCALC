@@ -2,6 +2,9 @@ import { renderStandaloneImportMastersPanel, mappingHealthText } from '../calc-w
 import { MASTER_FIELDS } from '../calc-workspace/cii-standalone-port/ui-adapted/xml-cii-adapted-fields-config.js';
 import { parseMasterFile, autoMapMasterColumns } from './master-data-events-handler.js';
 import { masterDataController } from './master-data-controller.js';
+import { WorkspaceState } from './workspace-state.js';
+import { modelLineListReview } from './line-list/derive-from-source.js';
+import { modelLineListPanelMarkup } from './line-list/model-line-list-panel.js';
 import { normalizeLineList, normalizePipingClass, normalizeWeight, normalizeMaterialMap, isMappedFieldSatisfied, derivationYieldsValues } from './master-data-normalizers.js';
 import { saveMappingForFile, getSavedMappingsForMaster } from '../calc-workspace/cii-standalone-port/ui-adapted/xml-cii-adapted-state.js';
 
@@ -556,6 +559,13 @@ export function renderMasterDataUI(documentRef) {
     body.style.cssText = 'flex:1; overflow-y:auto; padding:20px;';
 
     renderStandaloneImportMastersPanel(body, stateRef.current, stateRef.current.activeMainTab);
+    // Line List rows proposed from the model source (next-5 step 5).
+    if (stateRef.current.activeMainTab === 'lineList') {
+      body.insertAdjacentHTML('afterbegin', modelLineListPanelMarkup(modelLineListReview({
+        dataset: WorkspaceState.getSnapshot()?.dataset || null,
+        lineRows: masterDataController.getMasterData()?.lineList?.normalizedRows || [],
+      })));
+    }
     projectDraftIntoControls(body, stateRef.current.activeMainTab);
 
     // Attach master action events (Upload File, Auto-Map, Apply Mapping)
@@ -564,7 +574,19 @@ export function renderMasterDataUI(documentRef) {
       if (!target) return;
       const action = target.dataset.action;
 
-      if (action === 'load-import-masters') {
+      if (action === 'approve-model-line-list') {
+        const note = body.querySelector('[data-model-line-list-note]');
+        target.disabled = true;
+        try {
+          const { approveModelLineListRows } = await import('./line-list/model-line-list-approval.js');
+          const { approved } = await approveModelLineListRows([target.dataset.lineKey]);
+          updateVisibleStatus(`Line List rows from the model approved: ${approved.join(', ') || 'none'}. The Run is out of date until it runs again.`);
+          render();
+        } catch (error) {
+          target.disabled = false;
+          if (note) note.textContent = `Not approved: ${error instanceof Error ? error.message : String(error)}`;
+        }
+      } else if (action === 'load-import-masters') {
         render();
       } else if (action === 'clear-master-context') {
         masterDataController.clear();

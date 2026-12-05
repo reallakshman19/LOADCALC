@@ -62,7 +62,7 @@ export function columnHeading(column) {
  * @param {object} [input.runtime] the Run's runtime record (hashes, method)
  * @param {object} [input.topologyCheck] the topology check snapshot (skips, open continuity)
  * @param {string[]} [input.sampleAssumptions] sampleAssumptionItems output
- * @param {{ placeholderEntityIds?: string[], fallbackDensityLines?: string[] }} [input.assumptionSources]
+ * @param {{ placeholderEntityIds?: string[], fallbackDensityLines?: string[], modelSourceLines?: string[] }} [input.assumptionSources]
  * @param {string} [input.createdAt] ISO date-time
  */
 export function buildSupportLoadSchedule({
@@ -97,6 +97,7 @@ export function buildSupportLoadSchedule({
     .forEach((row) => liftOff.set(row.supportSiteId, [...(liftOff.get(row.supportSiteId) || []), loadCaseId])));
   const placeholderN = placeholderShareBySite(byCase.get('OPE'), assumptionSources.placeholderEntityIds || []);
   const fallbackLines = new Set(assumptionSources.fallbackDensityLines || []);
+  const modelLines = new Set(assumptionSources.modelSourceLines || []);
 
   const bySite = (rows) => new Map((rows || []).map((row) => [row.siteId, row]));
   const friction = horizontal?.status === 'CALCULATED' ? bySite(horizontal.rows) : new Map();
@@ -129,6 +130,8 @@ export function buildSupportLoadSchedule({
     if ((placeholderN.get(site.siteId) || 0) > PLACEHOLDER_NOISE_N) assumptions.push(`placeholder fitting weights give ${Math.round(placeholderN.get(site.siteId))} N of OPE`);
     const fallbackOn = (site.lineKeys || []).filter((line) => fallbackLines.has(line));
     if (fallbackOn.length) assumptions.push(`fallback fluid density on line ${fallbackOn.join(', ')} (OPE)`);
+    const modelOn = (site.lineKeys || []).filter((line) => modelLines.has(line));
+    if (modelOn.length) assumptions.push(`Line List row from the model source for line ${modelOn.join(', ')}`);
     const p = site.positionMm || {};
     return {
       siteId: site.siteId,

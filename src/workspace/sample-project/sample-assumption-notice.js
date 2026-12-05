@@ -7,16 +7,21 @@
 //   - operating fluid densities taken from the Project Data fallback because
 //     the Line List row has none;
 //   - Project Data configured defaults whose basis says SAMPLE ASSUMPTION
-//     (0 mm insulation where the Line List gives no thickness).
+//     (0 mm insulation where the Line List gives no thickness);
+//   - Line List rows taken from the model source (next-5 step 5): only the
+//     line number, service, piping class and size, read from branch names.
 // Nothing is listed when every input is project data.
 
 const SAMPLE_PREFIX = /^SAMPLE ASSUMPTION/u;
+const MODEL_SOURCE_ORIGIN = 'MODEL_SOURCE';
+const modelSourceLines = (lineRows) => [...new Set((lineRows || []).filter((row) => row?.origin === MODEL_SOURCE_ORIGIN).map((row) => String(row.lineKey)))].sort();
 
 /**
- * @param {{ acceptedRecords?: object[], profile?: object|null }} input
+ * @param {{ acceptedRecords?: object[], profile?: object|null, lineRows?: object[] }} input
+ *   lineRows: the Line List master's rows, to name rows from the model source
  * @returns {string[]} one plain sentence per kind of assumption
  */
-export function sampleAssumptionItems({ acceptedRecords = [], profile = null } = {}) {
+export function sampleAssumptionItems({ acceptedRecords = [], profile = null, lineRows = [] } = {}) {
   const items = [];
 
   const placeholders = acceptedRecords.filter((record) => SAMPLE_PREFIX.test(String(record?.sourceId || '')));
@@ -51,6 +56,11 @@ export function sampleAssumptionItems({ acceptedRecords = [], profile = null } =
       items.push(`${fieldLabel(row.fieldId)} ${row.value} ${row.unit || ''} wherever the Line List gives none (Project Data default ${row.defaultId}).`.replace(/\s+/gu, ' '));
     });
 
+  const fromModel = modelSourceLines(lineRows);
+  if (fromModel.length) {
+    items.push(`Line List rows for ${fromModel.length} line(s) are from the model source, not a Line List: only line number, service, piping class and size, read from the branch names (${fromModel.join(', ')}). Material, density, insulation and temperature are not in the source.`);
+  }
+
   return items;
 }
 
@@ -80,10 +90,10 @@ function escapeHtml(value) {
  * Where the sample assumptions enter, for flags per support on the schedule:
  * the entity ids of placeholder records (fitting weights) and the Line List
  * lines that use the fallback operating fluid density.
- * @param {{ acceptedRecords?: object[] }} input
- * @returns {{ placeholderEntityIds: string[], fallbackDensityLines: string[] }}
+ * @param {{ acceptedRecords?: object[], lineRows?: object[] }} input
+ * @returns {{ placeholderEntityIds: string[], fallbackDensityLines: string[], modelSourceLines: string[] }}
  */
-export function sampleAssumptionSources({ acceptedRecords = [] } = {}) {
+export function sampleAssumptionSources({ acceptedRecords = [], lineRows = [] } = {}) {
   const placeholderEntityIds = acceptedRecords
     .filter((record) => SAMPLE_PREFIX.test(String(record?.sourceId || '')) && record.selectorKey)
     .map((record) => String(record.selectorKey));
@@ -93,5 +103,5 @@ export function sampleAssumptionSources({ acceptedRecords = [] } = {}) {
     if (record.evidence?.fluidDensitySource !== 'projectData:DEFAULT') return;
     fallbackDensityLines.add(String(record.evidence?.lineKey || record.selectorKey));
   });
-  return { placeholderEntityIds: [...new Set(placeholderEntityIds)].sort(), fallbackDensityLines: [...fallbackDensityLines].sort() };
+  return { placeholderEntityIds: [...new Set(placeholderEntityIds)].sort(), fallbackDensityLines: [...fallbackDensityLines].sort(), modelSourceLines: modelSourceLines(lineRows) };
 }
