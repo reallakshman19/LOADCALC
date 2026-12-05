@@ -58,6 +58,18 @@ export function createTopologyEditPresentationPolicy(input = DEFAULT_TOPOLOGY_ED
   return deepFreeze({ ...policy, policyHash: semanticHash(policy) });
 }
 
+export const TOPOLOGY_EDIT_VIEW_SCOPE_SCHEMA = 'TopologyEditViewScope.v1';
+
+/**
+ * The 3D Edit view always works on the whole model (there is no partial edit
+ * scope), so its scope is "the whole model of this source". Null until the
+ * source is known, so the basis stays honestly incomplete before a model loads.
+ */
+export function topologyEditWholeModelScopeHash(sourceHash) {
+  const source = optionalText(sourceHash);
+  return source ? semanticHash({ schema: TOPOLOGY_EDIT_VIEW_SCOPE_SCHEMA, scope: 'WHOLE_MODEL', sourceHash: source }) : null;
+}
+
 export function createTopologyEditPresentationBasis(input = {}) {
   return deepFreeze({
     sourceHash: optionalText(input.sourceHash),

@@ -21,7 +21,7 @@ import {
 import { buildTopologyEditRenderPacket, topologyEditEntityIdsForObject } from './topology-edit/topology-edit-render-packet.js';
 import {
   createTopologyEditPresentationBasis, createTopologyEditPresentationState,
-  reduceTopologyEditPresentationState, topologyEditPresentationActions,
+  reduceTopologyEditPresentationState, topologyEditPresentationActions, topologyEditWholeModelScopeHash,
 } from './viewport-presentation/topology-edit-presentation-contract.js';
 import { TopologyEditPresentationRuntime } from './viewport-presentation/topology-edit-presentation-runtime.js';
 import { TopologyEditPresentationToolbar } from './viewport-presentation/topology-edit-presentation-toolbar.js';
@@ -152,7 +152,7 @@ export class TopologyEdit3DViewController {
       baseCanonicalHash: this.session?.baseCanonicalTopology?.canonicalTopologyHash ?? null,
       draftCanonicalHash: canonical.canonicalTopologyHash,
       visualModelHash: this.visualModelHash,
-      scopeHash: null,
+      scopeHash: topologyEditWholeModelScopeHash(canonical.sourceHash),
     });
     this.applyPresentationAction({ type: PRESENTATION_ACTIONS.REBASE, basis });
   }
