@@ -293,6 +293,13 @@ Code in `src/workspace/accuracy/`. It reads the Run's results and changes no loa
 - **What changes in the loads:** only on the route of the moved pipe. Moving a 0.05 m longer pipe adds 0.050 m × 2.198 kg/m × g = 1.078 N in EMPTY (1.215 N in OPE and HYD); equilibrium passes.
 - **Editable in 3D:** pipe, valve and tee rows (`EDITABLE_TYPES`); other rows say so.
 
+### 6.11 Line List rows from the model source (next-5 step 5, 2026-12-05)
+- **Derivation** (`line-list/derive-from-source.js`, pure): `deriveLineListFromSource({ branchNames })` parses each branch name with `parseSjsonBranchIdentity` and gives one proposal per line key: the columns Line number, Service, Piping class and NPS, each citing the branch name it came from. `MISSING_FROM_SOURCE` (Material, Phase, Density, Insulation thickness, T2) stays blank and is listed. Branches of one line that disagree leave the value blank and list it. Names with no line identity are listed.
+- **Review:** `compareWithLineList` sorts proposals into to review (no row), approved (a model row) and covered (an uploaded row, which wins, with its differences on class and size). The panel is `line-list/model-line-list-panel.js` on the Master Data Line List tab.
+- **Approve** (`line-list/model-line-list-approval.js`, only on the owner's press): the chosen proposals go through `normalizeLineList` like an uploaded file, are marked `origin: 'MODEL_SOURCE'` with their sources, and are added to the Line List master by `mergeModelRows` (every uploaded row kept). The master gets a new hash and Project Data binds it (`autoBindMasterSources`), so a current Run goes out of date. Uploading or re-mapping a Line List replaces the master: model rows go, and lines still missing are offered again.
+- **Labels:** `sampleAssumptionItems` and `sampleAssumptionSources` take `lineRows`. Results lists the lines whose row came from the model, and each schedule row on such a line says "Line List row from the model source for line …".
+- **Input Check done rule:** Input Check is done only when the saved report is READY and the live check finds no issue (`validationBlockerCount`), so the bar agrees with the page after a master change.
+
 ## 7. Directions, signs, units
 - Source frame: +Z is up; lengths in mm, forces in N (the views show kN), temperatures in °C.
 - Restraint table directions are relative to the pipe at the site:
@@ -323,7 +330,7 @@ Project Data is hashed into the Run seal, so any write here puts the Run out of 
 
 ## 9. Tests and checks
 
-- **`npm test`** runs every `tests/*.test.mjs` file (node:test, one process per file) and the scripts in `scripts/check-manifest.json`. Expect all to pass: 355/355 on 2026-12-04 (348 on `main` after phase 3, plus the 3D line-end picker file, the project file test, the three step-3 files and the two step-4 files). The client Line List e2e file counts as passed when it skips.
+- **`npm test`** runs every `tests/*.test.mjs` file (node:test, one process per file) and the scripts in `scripts/check-manifest.json`. Expect all to pass: 357/357 on 2026-12-05 (348 on `main` after phase 3, plus the 3D line-end picker file, the project file test, the three step-3 files, the two step-4 files and the two step-5 files). The client Line List e2e file counts as passed when it skips.
 - **End-to-end** (`tests/e2e/`, about 6 s per run, no browser): `headless-1885s-run.mjs` drives the app's own controllers in the browser benchmark's order.
   - It runs once per process (singleton stores).
   - It records the Run refusal, then skips the 2 continuity dead ends as a test assumption.
@@ -355,6 +362,7 @@ Project Data is hashed into the Run seal, so any write here puts the Run out of 
   - `tests/guidance-1885s.test.mjs` walks every code the 1885S flow raises (Input Check rows, "Generate proposals" with values, Project Data or masters cleared, and the Check Topology findings). Each code has a message, and the page shows no code outside its folds (`tests/helpers/guidance-check.mjs`).
   - A new code fails that test until it is added to the table.
 - **3D Edit round trip (next-5 step 4):** `tests/e2e-1885s-3d-edit-roundtrip.test.mjs`: a node on supported pipe is refused with 0 edits; Move +Z 100 mm and Commit change only the 2 moved entities, put the Run out of date, block the export and ask to re-check accepted values; after the re-check and Run, the loads change only on that pipe's route and equilibrium passes. Also `tests/topology-edit-support-placement-writeback.test.mjs` (supports move only with their node) and `tests/topology-edit-command-words.test.mjs`.
+- **Line List from the model (next-5 step 5):** `tests/line-list-derive-from-source.test.mjs` (the 1885S branch names give the sample Line List's 5 lines; no invented value; disagreeing branches; uploaded rows win; the panel; the labels) and `tests/e2e-1885s-model-line-list.test.mjs` (with the sample Line List nothing is proposed; with none, approving gives every pipe a line, the Run goes out of date, Input Check lists what is left and the bar agrees; loading the Line List again drops the model rows).
 - **Schedule (phase 3):** `tests/support-load-schedule.test.mjs`: the columns add up to the Run totals, the CSV round trip matches, the XLSX values equal the CSV values, and a blocked schedule refuses every export.
 - **Benchmarks:**
   - `node benchmarks/checks/1885s-results-table.mjs [--sample]` rebuilds the ROADMAP results table; it fails if a column does not add up to the Run.
@@ -428,4 +436,5 @@ Each input below has a place in the app already (phases 1–3); none needs new c
   - The 3D "Pipe continuity" list is drawn again on every change; keep the selected row in view (`select(id, { scroll: true })`) or the owner loses their place.
   - A 3D Edit commit changes the model hash, so every accepted enrichment value must be re-checked ("Re-check accepted values") before the Run. A test that commits in 3D must do this step too.
   - The 3D Edit writeback must not move entities whose nodes did not move; before step 4 it snapped every support to its node on each commit.
+  - Line List rows from the model carry `origin: 'MODEL_SOURCE'`. Any change to the Line List gives it a new hash, and Project Data entries that cite the Line List by hash (on 1885S, the operating fluid densities) must then be checked again.
   - Line-end keys contain branch names with `"` (for example `6"`): escape them in HTML attributes and unescape them when reading markup back.

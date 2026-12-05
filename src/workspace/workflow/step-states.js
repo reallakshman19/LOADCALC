@@ -103,7 +103,10 @@ export function buildStepStates({ readiness = {}, runState = 'NONE', accuracyRef
   }
 
   const validationCount = r.validationBlockerCount ?? 0;
-  if (r.validationReady === true) {
+  // The saved report can say READY while the live check (what the Input Check
+  // page lists) has found issues since, e.g. after a Line List change: the
+  // live count wins.
+  if (r.validationReady === true && validationCount === 0) {
     own.preflight = { done: true, count: 0, sentence: 'Input Check is READY.' };
   } else if (!r.validationEvaluated) {
     own.preflight = { done: false, count: 0, short: 'Not checked', sentence: 'Not checked yet. Open Input Check, or press Run: it checks the inputs first.' };

@@ -135,3 +135,18 @@ test('1885S with a fitting weight removed: Enrichment is next with 1 unresolved;
   assert.equal(preflight.count, page.issues, 'bar count = the page’s "issues need attention" count');
   assert.match(page.html, new RegExp(`data-input-issue-count="${preflight.count}"`, 'u'));
 });
+
+test('A READY report with live Input Check issues (e.g. after a Line List change): Input Check is not done and counts the issues', () => {
+  const states = buildStepStates({
+    readiness: {
+      datasetReady: true, topologyCheckReady: true, masterDataReady: true, enrichmentUnresolvedCount: null,
+      validationEvaluated: true, validationReady: true, validationBlockerCount: 2, projectDataBlockerCodes: [],
+    },
+    runState: 'STALE',
+  });
+  const preflight = states.steps.find((step) => step.id === 'preflight');
+  assert.equal(states.nextStepId, 'preflight');
+  assert.equal(preflight.state, 'next');
+  assert.equal(preflight.count, 2);
+  assert.equal(preflight.sentence, '2 issues listed in Input Check.');
+});

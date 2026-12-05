@@ -75,6 +75,7 @@ export function currentSampleAssumptionCount() {
   return sampleAssumptionItems({
     acceptedRecords: nonFeaEnrichmentStore.getSnapshot().acceptedRecords,
     profile: projectDataStore.getProfile(),
+    lineRows: masterDataController.getMasterData()?.lineList?.normalizedRows || [],
   }).length;
 }
 

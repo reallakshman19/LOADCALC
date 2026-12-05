@@ -171,6 +171,15 @@ Limits: only the bundled piping class, weight and material map masters can be sa
 
 **Done when:** a model with no Line List can reach Input Check with every missing value listed, and 1885S with the sample Line List gives the same numbers as today.
 
+**Status (2026-12-05):** built on branch `step5-line-list-proposal` (HANDOVER checkpoint 0j), pushed as draft PR #10 (owner's yes, 2026-12-05), stacked on PR #9; merge waits for the owner. Spec: AGENT-SPEC 6.11.
+- The 1885S source has no line attributes of its own. Each branch name carries them (`/ASIM-1885-10"-S8810101-91261M7-HC-01/B1`): line number, service, piping class and size. Those are proposed; material, phase, density, insulation thickness and T2 stay blank and are listed.
+- On 1885S the 5 derived lines equal the sample Line List's 5 lines, with the same service, class and size.
+- Master Data → Line List shows "Line List rows from the model" with Approve per line and Approve all. Uploaded rows win; a difference is listed. Results and the schedule name each line whose row came from the model.
+- With no Line List: approving gives every pipe its line, Master Data is done, the Run goes out of date, and Input Check lists what is left. On the 1885S profile that is 1 Project Data entry (the operating fluid densities cite the uploaded Line List by its hash), and the missing densities fall back to the labelled Project Data DEFAULT.
+- Found on the way, fixed with its own test: the step bar called Input Check READY from the last saved report while its page listed new issues. The live count now wins.
+- With the sample Line List nothing is proposed or changed, so the pinned numbers stay as they are.
+- Not done: a second, non-client model has not been run.
+
 ---
 
 ## Picked up first when the owner sends the input
