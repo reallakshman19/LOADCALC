@@ -142,6 +142,14 @@ export function evaluateCurrentNonFeaAnalysisPlan(options = {}) {
  * Non-FEA Load Calc workspace. Existing stores remain the sole owners of
  * engineering values, checker evaluation, sealing, authorization and execution.
  */
+/** The Project Data audit rows ({ path, code, message }) for the model and masters loaded now. */
+export function currentProjectDataAuditErrors() {
+  const workspace = WorkspaceState.getSnapshot();
+  const dataset = workspace?.status === 'ready' ? workspace.dataset : null;
+  const activeHashes = currentAuthorityHashes(dataset, masterDataController.getMasterData());
+  return ['normalization', 'topology', 'loads'].flatMap((workflow) => projectDataStore.validate(workflow, activeHashes).errors || []);
+}
+
 export function createCurrentNonFeaWorkspaceStatusProjection() {
   const workspace = WorkspaceState.getSnapshot();
   const dataset = workspace?.status === 'ready' ? workspace.dataset : null;

@@ -180,6 +180,8 @@ Limits: only the bundled piping class, weight and material map masters can be sa
 - With the sample Line List nothing is proposed or changed, so the pinned numbers stay as they are.
 - Not done: a second, non-client model has not been run.
 
+**All five steps merged to `main` on 2026-12-05** (owner's "merge"): PR #5 (this plan) and PRs #6–#10, in order, as merge commits.
+
 ---
 
 ## Picked up first when the owner sends the input

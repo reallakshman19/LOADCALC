@@ -12,7 +12,8 @@ import {
 } from './load-calc-current-system-view.js';
 import { classifyLoadCalcResultPresentation } from './load-calc-result-presentation.js';
 import { masterDataController } from './master-data-controller.js';
-import { createCurrentNonFeaWorkspaceStatusProjection } from './non-fea-analysis-plan-runtime.js';
+import { createCurrentNonFeaWorkspaceStatusProjection, currentProjectDataAuditErrors } from './non-fea-analysis-plan-runtime.js';
+import { projectDataProblemTexts } from './project-data/project-data-problem-words.js';
 import { nonFeaCommonInputStore } from './non-fea-common-input-store.js';
 import {
   sealCurrentNonFeaCommonInput,
@@ -1194,6 +1195,8 @@ export function createWorkflowReadiness(context, topologyCheck) {
     projectDataReady: pdBlockerCodes.length === 0 && projectDataCheck.valid,
     projectDataActionCount: pdBlockerCount,
     projectDataBlockerCodes: pdBlockerCodes,
+    // Which entries, in words (the step bar and the Calculation Defaults heading).
+    projectDataProblemTexts: pdBlockerCodes.length ? safeProjectDataProblemTexts() : [],
     masterDataReady: masterDataAudit.ready,
     masterDataActionCount: masterDataAudit.missingCount,
     enrichmentUnresolvedCount: validationEvaluated ? safeEnrichmentUnresolvedCount() : null,
@@ -1305,6 +1308,13 @@ const PD_BLOCKER_CODES = new Set([
   'ACTIVE_LOAD_CASES_REQUIRED', 'CONFIGURED_DEFAULT_LEDGER_STALE',
   'NOT_APPROVED', 'MISSING_EVIDENCE',
 ]);
+function safeProjectDataProblemTexts() {
+  try {
+    return projectDataProblemTexts(currentProjectDataAuditErrors().filter((row) => PD_BLOCKER_CODES.has(row.code)));
+  } catch {
+    return [];
+  }
+}
 function safeProjectionPdBlockerCodes() {
   try {
     const projection = createCurrentNonFeaWorkspaceStatusProjection();

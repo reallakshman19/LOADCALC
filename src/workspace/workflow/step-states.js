@@ -77,7 +77,14 @@ export function buildStepStates({ readiness = {}, runState = 'NONE', accuracyRef
   const pdCount = r.validationEvaluated ? (r.projectDataBlockerCodes ?? []).length : (r.projectDataActionCount ?? 0);
   own.defaults = pdCount === 0
     ? { done: true, count: 0, sentence: 'Calculation Defaults are complete.' }
-    : { done: false, count: pdCount, short: plural(pdCount, 'issue'), sentence: `${plural(pdCount, 'Calculation Defaults issue')} to fix (Project Data).` };
+    : {
+      done: false,
+      count: pdCount,
+      short: plural(pdCount, 'issue'),
+      // Name the entries when the controller knows them.
+      sentence: `${plural(pdCount, 'Calculation Defaults issue')} to fix (Project Data)`
+        + ((r.projectDataProblemTexts ?? []).length ? `: ${r.projectDataProblemTexts.join(' ')}` : '.'),
+    };
 
   const masterCount = r.masterDataActionCount ?? 0;
   own.masters = r.masterDataReady === true
