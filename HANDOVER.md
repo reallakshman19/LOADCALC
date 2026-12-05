@@ -2,7 +2,7 @@
 
 Written 2026-11-26 for the next agent or engineer, kept up to date since. **Start with [docs/handover-report-2026-12-04.md](docs/handover-report-2026-12-04.md)** (where everything stands, in one place), then [docs/AGENT-SPEC.md](docs/AGENT-SPEC.md), the full specification (rules, pipeline, methods, tests, numbers, gotchas). Next work: [docs/next-5-coding-steps.md](docs/next-5-coding-steps.md) (the earlier [next-3-phases-plan.md](docs/next-3-phases-plan.md) is done). Kickoff prompt for a new agent: [docs/new-agent-prompt.md](docs/new-agent-prompt.md). Also [ROADMAP.md](ROADMAP.md) (history and results tables) and [docs/guide-line-stop-load-plan.md](docs/guide-line-stop-load-plan.md).
 
-## 0j. Checkpoint 2026-12-05: next-5 step 5, Line List rows from the model source (branch `step5-line-list-proposal`, not pushed)
+## 0j. Checkpoint 2026-12-05: next-5 step 5, Line List rows from the model source (branch `step5-line-list-proposal`, draft PR #10)
 
 - **What it does:** Master Data → Line List shows "Line List rows from the model". The source's branch names give each line's number, service, piping class and size, with the branch name as the source. Material, phase, density, insulation thickness and T2 stay blank and are listed. Approve per line or all; uploaded rows always win; differences are listed. Results and the schedule name each line whose row came from the model. AGENT-SPEC 6.11.
 - **On 1885S:** the 5 derived lines equal the sample Line List's 5 lines (same class and size). With the sample Line List nothing is proposed or changed. With no Line List, approving gives all 43 pipes their line, Master Data is done, the Run goes out of date, and Input Check lists the 1 Project Data entry that cites the old Line List hash.

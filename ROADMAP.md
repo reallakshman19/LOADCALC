@@ -529,7 +529,7 @@ Run completes for EMPTY / OPE / HYD (87.6 / 100.4 / 104.0 kN). Force and moment 
   - The Enrichment ledgers and the Calculation Defaults ids still show. See AGENT-SPEC 6.9.
 - ~~Plain-language pass: hide internal codes, hashes and receipts behind "Technical details".~~ Done for Results and the header, 2026-11-29 (other steps still show some codes).
 - Replace error dumps with guidance. Example: "43 pipes have no Line List entry → Import Line List / derive from source".
-- ~~**Derive the Line List from the source:** `Sjson.json` already carries line IDs and spec codes. Offer this as a reviewed proposal, consistent with the app's "proposals, never silent writes" rule.~~ **Built 2026-12-05 (next-5 step 5, branch `step5-line-list-proposal`):** see [docs/AGENT-SPEC.md](docs/AGENT-SPEC.md) section 6.11.
+- ~~**Derive the Line List from the source:** `Sjson.json` already carries line IDs and spec codes. Offer this as a reviewed proposal, consistent with the app's "proposals, never silent writes" rule.~~ **Built 2026-12-05 (next-5 step 5, branch `step5-line-list-proposal`, draft PR #10):** see [docs/AGENT-SPEC.md](docs/AGENT-SPEC.md) section 6.11.
 - Check the 0.00 mm CENTERLINE_CLASH findings at elbow joints, and fix the checker if they are false positives.
 
 ### Phase 3 — 3D Edit ↔ Load Calc round trip (1–2 weeks) · fixes E1–E4

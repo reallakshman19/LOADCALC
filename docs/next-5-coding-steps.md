@@ -171,7 +171,7 @@ Limits: only the bundled piping class, weight and material map masters can be sa
 
 **Done when:** a model with no Line List can reach Input Check with every missing value listed, and 1885S with the sample Line List gives the same numbers as today.
 
-**Status (2026-12-05):** built on branch `step5-line-list-proposal` (HANDOVER checkpoint 0j); not pushed yet. Spec: AGENT-SPEC 6.11.
+**Status (2026-12-05):** built on branch `step5-line-list-proposal` (HANDOVER checkpoint 0j), pushed as draft PR #10 (owner's yes, 2026-12-05), stacked on PR #9; merge waits for the owner. Spec: AGENT-SPEC 6.11.
 - The 1885S source has no line attributes of its own. Each branch name carries them (`/ASIM-1885-10"-S8810101-91261M7-HC-01/B1`): line number, service, piping class and size. Those are proposed; material, phase, density, insulation thickness and T2 stay blank and are listed.
 - On 1885S the 5 derived lines equal the sample Line List's 5 lines, with the same service, class and size.
 - Master Data → Line List shows "Line List rows from the model" with Approve per line and Approve all. Uploaded rows win; a difference is listed. Results and the schedule name each line whose row came from the model.
