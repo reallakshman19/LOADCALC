@@ -195,9 +195,24 @@ function policyTitle(state) {
   return `${state.policy.disclosure} Defaults: source opacity ${state.policy.sourceOpacity}, draft opacity ${state.policy.draftOpacity}.`;
 }
 
+// What each basis field ties the view to, in plain words.
+const BASIS_FIELD_WORDS = Object.freeze({
+  sourceHash: 'the model source',
+  baseCanonicalHash: 'the topology as loaded',
+  draftCanonicalHash: 'the edited topology',
+  visualModelHash: 'the 3D drawing',
+  scopeHash: 'the edit scope (the whole model)',
+});
+
+export function topologyEditBasisTitle(state) {
+  const missing = Object.entries(state?.basis || {}).filter(([, value]) => value === null).map(([key]) => BASIS_FIELD_WORDS[key] || key);
+  if (missing.length) return `Not known yet: ${missing.join(', ')}. Saved reviews and bookmarks cannot be checked against this view until then.`;
+  if (state.basisStatus === PRESENTATION_BASIS_STATUS.STALE) return 'The model or the edit has changed since this view was saved. Saved reviews and bookmarks may point at old geometry.';
+  return 'This view is tied to the model source, the topology as loaded, the edited topology, the 3D drawing and the edit scope (the whole model). Saved reviews and bookmarks are checked against it.';
+}
+
 function basisTitle(state) {
-  const missing = Object.entries(state.basis).filter(([, value]) => value === null).map(([key]) => key);
-  return missing.length ? `Unavailable basis fields: ${missing.join(', ')}.` : 'All presentation basis hashes are available.';
+  return topologyEditBasisTitle(state);
 }
 
 function basisLabel(status) {
