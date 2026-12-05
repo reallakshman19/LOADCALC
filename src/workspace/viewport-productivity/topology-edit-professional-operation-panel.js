@@ -1,3 +1,4 @@
+import { capabilityReasonText, capabilityStatusWord } from '../topology-edit/topology-edit-operation-capability-words.js';
 const OPERATIONS = Object.freeze([
   ['EXTEND_EDGE', 'Extend open edge'],
   ['SHORTEN_EDGE', 'Shorten open edge'],
@@ -133,8 +134,8 @@ export function readTopologyEditProfessionalOperationValues(element) {
 function capabilityCallout(capability) {
   if (!capability) return '';
   return `<section class="topology-edit-professional-operation__capability" data-role="topology-edit-professional-capability" data-capability-status="${attr(capability.status)}" data-capability-reason="${attr(capability.reasonCode)}" aria-live="polite">
-    <strong>${html(capability.status)}</strong>
-    <span>${html(capability.reason)}</span>
+    <strong>${html(capabilityStatusWord(capability.status))}</strong>
+    <span title="${attr(capability.reason)}">${html(capabilityReasonText(capability))}</span>
   </section>`;
 }
 
