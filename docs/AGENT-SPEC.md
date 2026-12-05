@@ -299,6 +299,7 @@ Code in `src/workspace/accuracy/`. It reads the Run's results and changes no loa
 - **Approve** (`line-list/model-line-list-approval.js`, only on the owner's press): the chosen proposals go through `normalizeLineList` like an uploaded file, are marked `origin: 'MODEL_SOURCE'` with their sources, and are added to the Line List master by `mergeModelRows` (every uploaded row kept). The master gets a new hash and Project Data binds it (`autoBindMasterSources`), so a current Run goes out of date. Uploading or re-mapping a Line List replaces the master: model rows go, and lines still missing are offered again.
 - **Labels:** `sampleAssumptionItems` and `sampleAssumptionSources` take `lineRows`. Results lists the lines whose row came from the model, and each schedule row on such a line says "Line List row from the model source for line …".
 - **Input Check done rule:** Input Check is done only when the saved report is READY and the live check finds no issue (`validationBlockerCount`), so the bar agrees with the page after a master change.
+- **Calculation Defaults names its entries** (2026-12-05): `project-data/project-data-problem-words.js` (pure) turns each Project Data audit row (`currentProjectDataAuditErrors()` in `non-fea-analysis-plan-runtime.js`) into one sentence naming the entry and, for STALE_SOURCE_HASH, the source that changed. The controller passes them as `projectDataProblemTexts`; the step bar and the Calculation Defaults heading append them to "N Calculation Defaults issue(s) to fix".
 
 ## 7. Directions, signs, units
 - Source frame: +Z is up; lengths in mm, forces in N (the views show kN), temperatures in °C.
@@ -330,7 +331,7 @@ Project Data is hashed into the Run seal, so any write here puts the Run out of 
 
 ## 9. Tests and checks
 
-- **`npm test`** runs every `tests/*.test.mjs` file (node:test, one process per file) and the scripts in `scripts/check-manifest.json`. Expect all to pass: 357/357 on 2026-12-05 (348 on `main` after phase 3, plus the 3D line-end picker file, the project file test, the three step-3 files, the two step-4 files and the two step-5 files). The client Line List e2e file counts as passed when it skips.
+- **`npm test`** runs every `tests/*.test.mjs` file (node:test, one process per file) and the scripts in `scripts/check-manifest.json`. Expect all to pass: 358/358 on 2026-12-05 (348 on `main` after phase 3, plus the 3D line-end picker file, the project file test, the three step-3 files, the two step-4 files, the two step-5 files and `tests/project-data-problem-words.test.mjs`). The client Line List e2e file counts as passed when it skips.
 - **End-to-end** (`tests/e2e/`, about 6 s per run, no browser): `headless-1885s-run.mjs` drives the app's own controllers in the browser benchmark's order.
   - It runs once per process (singleton stores).
   - It records the Run refusal, then skips the 2 continuity dead ends as a test assumption.
