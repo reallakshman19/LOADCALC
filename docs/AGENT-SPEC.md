@@ -292,6 +292,7 @@ Code in `src/workspace/accuracy/`. It reads the Run's results and changes no loa
 - **Accepted values after a commit:** the enrichment store keeps the values bound to the old model. `acceptedValuesToRecheck()` in the controller counts them; the step bar makes Enrichment next with "Re-check values", and the button "Re-check accepted values" (`recheckAcceptedValues`) rebinds them by exact match only. The Run refuses until then. Nothing is rebound silently.
 - **What changes in the loads:** only on the route of the moved pipe. Moving a 0.05 m longer pipe adds 0.050 m × 2.198 kg/m × g = 1.078 N in EMPTY (1.215 N in OPE and HYD); equilibrium passes.
 - **Editable in 3D:** pipe, valve and tee rows (`EDITABLE_TYPES`); other rows say so.
+- **Operation panel words** (2026-12-05): the "Professional operation" capability box shows a status word (Ready, Needs input, Blocked, Not possible yet) and one instruction from `topology-edit/topology-edit-operation-capability-words.js` (e.g. "Select one pipe (click the pipe itself, not a node)."). The status and reason codes stay in `data-capability-status` / `data-capability-reason`, and the planner's message in the hover title.
 
 ### 6.11 Line List rows from the model source (next-5 step 5, 2026-12-05)
 - **Derivation** (`line-list/derive-from-source.js`, pure): `deriveLineListFromSource({ branchNames })` parses each branch name with `parseSjsonBranchIdentity` and gives one proposal per line key: the columns Line number, Service, Piping class and NPS, each citing the branch name it came from. `MISSING_FROM_SOURCE` (Material, Phase, Density, Insulation thickness, T2) stays blank and is listed. Branches of one line that disagree leave the value blank and list it. Names with no line identity are listed.
@@ -331,7 +332,7 @@ Project Data is hashed into the Run seal, so any write here puts the Run out of 
 
 ## 9. Tests and checks
 
-- **`npm test`** runs every `tests/*.test.mjs` file (node:test, one process per file) and the scripts in `scripts/check-manifest.json`. Expect all to pass: 358/358 on 2026-12-05 (348 on `main` after phase 3, plus the 3D line-end picker file, the project file test, the three step-3 files, the two step-4 files, the two step-5 files and `tests/project-data-problem-words.test.mjs`). The client Line List e2e file counts as passed when it skips.
+- **`npm test`** runs every `tests/*.test.mjs` file (node:test, one process per file) and the scripts in `scripts/check-manifest.json`. Expect all to pass: 359/359 on 2026-12-05 (348 on `main` after phase 3, plus the 3D line-end picker file, the project file test, the three step-3 files, the two step-4 files, the two step-5 files, `tests/project-data-problem-words.test.mjs` and `tests/topology-edit-operation-capability-words.test.mjs`). The client Line List e2e file counts as passed when it skips.
 - **End-to-end** (`tests/e2e/`, about 6 s per run, no browser): `headless-1885s-run.mjs` drives the app's own controllers in the browser benchmark's order.
   - It runs once per process (singleton stores).
   - It records the Run refusal, then skips the 2 continuity dead ends as a test assumption.
