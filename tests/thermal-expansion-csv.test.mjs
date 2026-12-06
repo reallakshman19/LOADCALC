@@ -11,7 +11,7 @@ import { templateCsv, thermalExpansionCardMarkup } from '../src/workspace/projec
 const csv = 'Material,21,100,200,300,400\nCSS,1.15e-5,1.17e-5,1.22e-5,1.27e-5,1.32e-5\nSS316L,1.6e-5,1.62e-5,,1.72e-5,1.75e-5\n';
 
 test('a filled CSV gives the Project Data table; blank cells stay null', () => {
-  const { table, errors, warnings } = parseThermalExpansionCsv(`FEFF${csv}`);
+  const { table, errors, warnings } = parseThermalExpansionCsv(`\uFEFF${csv}`); // Excel writes a byte-order mark
   assert.deepEqual(errors, []);
   assert.deepEqual(warnings, []);
   assert.equal(table.schema, 'thermal-expansion-table/v1');
@@ -56,4 +56,17 @@ test('the card shows the preview, refusals and the template', () => {
   assert.match(markup, /refused/u);
   assert.doesNotMatch(markup, /data-thermal-expansion-approve/u);
   assert.equal(templateCsv({ temperaturesC: [21, 100], materials: { CSS: [null, null] } }), 'Material,21,100\nCSS,,\n');
+});
+
+test('the proposal from Simplified (B31.3 Table C-1 values) reads cleanly; hand checks at 149 and 309 °C', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { expansionCoefficientAt } = await import('../src/workspace/support-sites/thermal-expansion-table.js');
+  const { table, errors, warnings } = parseThermalExpansionCsv(readFileSync('project-data/thermal-expansion-table-proposal-from-simplified.csv', 'utf8'));
+  assert.deepEqual(errors, []);
+  assert.deepEqual(warnings, []);
+  // Carbon steel, 70 -> 300 °F: 1.82 in/100 ft over 128.9 °C -> 1.187e-5; 70 °F -> 309 °C: 4.484 in/100 ft -> 1.298e-5.
+  assert.ok(Math.abs(expansionCoefficientAt(table, 'CSS', 149).value - 1.187e-5) < 0.002e-5);
+  assert.ok(Math.abs(expansionCoefficientAt(table, 'CSS', 309).value - 1.2975e-5) < 0.002e-5);
+  assert.equal(expansionCoefficientAt(table, 'SA825', 309).status, 'NOT_FILLED', 'no SA825 source: left blank, never guessed');
+  assert.equal(expansionCoefficientAt(table, 'CSS', 400).status, 'NOT_FILLED', 'the source stops at 700 °F (371 °C)');
 });
