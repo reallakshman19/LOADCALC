@@ -75,7 +75,7 @@ export const EXPANSION_TYPICAL_RANGE = Object.freeze([0.8e-5, 2.0e-5]);
 export function parseThermalExpansionCsv(text, { installationTemperatureC = 21 } = {}) {
   const errors = [];
   const warnings = [];
-  const lines = String(text ?? '').replace(/^FEFF/u, '').split(/\r?\n/u).filter((line) => line.trim());
+  const lines = String(text ?? '').replace(/^\uFEFF/u, '').split(/\r?\n/u).filter((line) => line.trim());
   if (lines.length < 2) return { table: null, errors: ['The file needs a header row (Material, temperatures) and at least one material row.'], warnings };
   const header = lines[0].split(',').map((cell) => cell.trim());
   if (!/^material$/iu.test(header[0])) errors.push(`The first header cell must be "Material" (found "${header[0]}").`);
