@@ -67,6 +67,10 @@ test('the proposal from Simplified (B31.3 Table C-1 values) reads cleanly; hand 
   // Carbon steel, 70 -> 300 °F: 1.82 in/100 ft over 128.9 °C -> 1.187e-5; 70 °F -> 309 °C: 4.484 in/100 ft -> 1.298e-5.
   assert.ok(Math.abs(expansionCoefficientAt(table, 'CSS', 149).value - 1.187e-5) < 0.002e-5);
   assert.ok(Math.abs(expansionCoefficientAt(table, 'CSS', 309).value - 1.2975e-5) < 0.002e-5);
-  assert.equal(expansionCoefficientAt(table, 'SA825', 309).status, 'NOT_FILLED', 'no SA825 source: left blank, never guessed');
+  // SA825 from the producer datasheet (Special Metals SMC-030 Table 3, mean from 27 °C), rebased to 21 °C:
+  // 300 °C: (15.3e-6 x 273 + 14.1e-6 x 6) / 279 = 1.5274e-5; 400 °C: (15.6e-6 x 373 + 14.1e-6 x 6) / 379 = 1.5576e-5.
+  assert.ok(Math.abs(expansionCoefficientAt(table, 'SA825', 300).value - 1.5274e-5) < 0.0005e-5);
+  assert.ok(Math.abs(expansionCoefficientAt(table, 'SA825', 400).value - 1.5576e-5) < 0.0005e-5);
+  assert.equal(expansionCoefficientAt(table, 'SA825', 0).status, 'NOT_FILLED', 'no datasheet point below 27 °C: left blank');
   assert.equal(expansionCoefficientAt(table, 'CSS', 400).status, 'NOT_FILLED', 'the source stops at 700 °F (371 °C)');
 });
