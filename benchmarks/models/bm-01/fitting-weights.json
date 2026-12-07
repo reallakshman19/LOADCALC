@@ -1,0 +1,45 @@
+{
+ "source": "BM-01 (Simplified_Analysis benchmarks/samples, synthetic)",
+ "weights": [
+  {
+   "entityId": "BM01-S03",
+   "weightKg": 18,
+   "basis": "BM-01 BM01-S03 flange mass, from the benchmark model"
+  },
+  {
+   "entityId": "BM01-S04",
+   "weightKg": 105,
+   "basis": "BM-01 BM01-S04 valve mass, from the benchmark model"
+  },
+  {
+   "entityId": "BM01-S05",
+   "weightKg": 18,
+   "basis": "BM-01 BM01-S05 flange mass, from the benchmark model"
+  },
+  {
+   "entityId": "BM01-S07",
+   "weightKg": 12,
+   "basis": "BM-01 BM01-S07 reducer mass, from the benchmark model"
+  },
+  {
+   "entityId": "BM01-TEE-180",
+   "weightKg": 0,
+   "basis": "BM-01 tee at node 180: centreline junction, no fitting mass in the benchmark"
+  },
+  {
+   "entityId": "BM01-S14",
+   "weightKg": 8,
+   "basis": "BM-01 BM01-S14 flange mass, from the benchmark model"
+  },
+  {
+   "entityId": "BM01-S15",
+   "weightKg": 35,
+   "basis": "BM-01 BM01-S15 valve mass, from the benchmark model"
+  },
+  {
+   "entityId": "BM01-S16",
+   "weightKg": 8,
+   "basis": "BM-01 BM01-S16 flange mass, from the benchmark model"
+  }
+ ]
+}

@@ -1,0 +1,22 @@
+[
+ {
+  "path": "topology.supportTypeCapabilities",
+  "value": {
+   "REST": {
+    "vertical": true
+   },
+   "ANCHOR": {
+    "vertical": true
+   },
+   "GUIDE": {
+    "vertical": false
+   },
+   "LINESTOP": {
+    "vertical": false
+   }
+  },
+  "evidence": {
+   "source": "BM-01 restraints (Simplified_Analysis benchmark, synthetic): ANCHOR x y z, SUPPORT z, GUIDE lateral only"
+  }
+ }
+]

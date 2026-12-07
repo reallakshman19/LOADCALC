@@ -12,20 +12,25 @@
 //   spread over its part by length, a POINT mass is a zero-length segment at its
 //   chainage; a branch-off is joined to its host at the host chainage;
 // - supports: the restraint table (rest = vertical, up only; guide = lateral;
+//   vertical only for kinds the approved Project Data marks as bearing weight;
 //   line stop = axial, in the global axis nearest the pipe's), not-a-support
 //   rows left out. Line ends are free, as in the Run.
-// Run: node benchmarks/checks/1885s-frame-model-export.mjs [out.json]
+// Run: node benchmarks/checks/1885s-frame-model-export.mjs [out.json] [--model benchmarks/models/bm-01]
+//   (--model: another model folder instead of the 1885S sample)
 import { writeFileSync } from 'node:fs';
-import { runHeadless1885S, tagOf } from '../../tests/e2e/headless-1885s-run.mjs';
+import { modelFolderRunOptions, runHeadless1885S, tagOf } from '../../tests/e2e/headless-1885s-run.mjs';
 import { currentContinuity } from '../../src/workspace/routes/current-continuity.js';
 import { nonFeaCommonInputStore } from '../../src/workspace/non-fea-common-input-store.js';
 import { pipeSectionsFromCommonInput } from '../../src/workspace/support-sites/horizontal-load-results.js';
 
-const out = process.argv[2] || 'D:/CodeE/_cache/tmp/1885s-frame-model.json';
+const args = process.argv.slice(2);
+const modelAt = args.indexOf('--model');
+const modelFolder = modelAt >= 0 ? args.splice(modelAt, 2)[1] : null;
+const out = args[0] || 'D:/CodeE/_cache/tmp/1885s-frame-model.json';
 const TOL_MM = 1;
 const STEEL_KG_M3 = 7850;
 
-const result = await runHeadless1885S();
+const result = await runHeadless1885S(modelFolder ? modelFolderRunOptions(modelFolder) : {});
 const rpm = currentContinuity().model.joinedRoutePartitionModel;
 const continuity = currentContinuity().model;
 const edgeById = new Map(rpm.edges.map((edge) => [edge.entityId, edge]));
@@ -112,18 +117,22 @@ const AX = ['x', 'y', 'z'];
 const nearestAxis = (v) => AX[[0, 1, 2].reduce((best, i) => (Math.abs(v[i]) > Math.abs(v[best]) ? i : best), 0)];
 const supports = [];
 const notes = [];
+// Vertical only where the approved Project Data says the support kind bears
+// weight, as in the Run (1885S: REST; BM-01 also ANCHOR; a guide alone does not).
+const capabilities = result.profile.topology?.supportTypeCapabilities?.value || {};
 result.restraintTable.rows.forEach((row) => {
   if (!row.restrains) return; // NOT_A_SUPPORT
   const { nodeId, offsetMm } = insertPoint(P(row.positionMm));
   if (offsetMm > 5) notes.push(`${tagOf(row)}: ${offsetMm.toFixed(1)} mm off the pipe; joined at the nearest point.`);
   const restraint = { x: false, y: false, z: false, rx: false, ry: false, rz: false };
-  if (row.restrains.vertical && row.restrains.vertical !== 'FREE') restraint.z = true;
+  const bearsWeight = row.functions.some((fn) => capabilities[fn]?.vertical === true);
+  if (bearsWeight && row.restrains.vertical && row.restrains.vertical !== 'FREE') restraint.z = true;
   if (row.restrains.axial && row.restrains.axial !== 'FREE' && row.pipe?.axis) restraint[nearestAxis(P(row.pipe.axis))] = true;
   if (row.restrains.lateral && row.restrains.lateral !== 'FREE' && row.pipe?.lateral) restraint[nearestAxis(P(row.pipe.lateral))] = true;
   if (row.restrains.rotation && row.restrains.rotation !== 'FREE') Object.assign(restraint, { rx: true, ry: true, rz: true });
   supports.push({
     id: row.siteId, nodeId, type: row.code, tag: tagOf(row), restraint,
-    upOnly: row.restrains.vertical === 'UP_ONLY_LIFT_OFF_ALLOWED',
+    upOnly: bearsWeight && row.restrains.vertical === 'UP_ONLY_LIFT_OFF_ALLOWED',
     positionMm: row.positionMm,
   });
 });
@@ -189,7 +198,9 @@ const models = Object.fromEntries(Object.entries(cases).map(([caseId, c]) => {
 
 const payload = {
   schema: 'loadcalc-frame-model/v1',
-  source: '1885S sample (public/master-data/sample-1885s-line-list.csv), LOADCALC headless Run',
+  source: modelFolder
+    ? `${modelFolder} (converted Simplified_Analysis benchmark), LOADCALC headless Run`
+    : '1885S sample (public/master-data/sample-1885s-line-list.csv), LOADCALC headless Run',
   unit: 'mm', verticalAxis: 'Z', gravity: '-Z',
   supports: supports.map(({ id, nodeId, type, tag, upOnly, positionMm, restraint }) => ({ id, nodeId, type, tag, upOnly, positionMm, restraint })),
   cases: models,

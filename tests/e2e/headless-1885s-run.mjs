@@ -45,6 +45,23 @@ export const SAMPLE_FITTING_WEIGHTS = Object.freeze([
   ['=1006649732/51485', 3, 'Weldneck Flange DN15 900#'],
 ]);
 
+/**
+ * Run options for another model kept as a folder of LOADCALC input files
+ * (benchmarks/models/<id>/: sjson.json, line-list.csv, fitting-weights.json,
+ * project-data.json), e.g. a converted Simplified_Analysis benchmark.
+ * @param {string} folder path from the repo root
+ */
+export function modelFolderRunOptions(folder) {
+  const read = (name) => JSON.parse(readFileSync(`${ROOT}${folder}/${name}`, 'utf8'));
+  const sjson = read('sjson.json');
+  return {
+    transformModel: () => sjson,
+    lineListPath: `${folder}/line-list.csv`,
+    fittingWeights: read('fitting-weights.json'),
+    projectData: read('project-data.json'),
+  };
+}
+
 let used = false;
 
 /**
@@ -52,8 +69,13 @@ let used = false;
  * @param {string} [options.lineListPath]
  * @param {(raw: object[]) => object[]} [options.transformModel] changes the raw
  *   Sjson.json before it loads (tests that compare a changed model)
+ * @param {{ source: string, weights: { entityId: string, weightKg: number, basis: string }[] }} [options.fittingWeights]
+ *   fitting weights accepted as records after the sample's own (another model,
+ *   e.g. a benchmark with its own fitting masses)
+ * @param {{ path: string, value: unknown, evidence: object }[]} [options.projectData]
+ *   approved Project Data values set before the Run (another model's own project)
  */
-export async function runHeadless1885S({ lineListPath = SAMPLE_LINE_LIST, transformModel = null } = {}) {
+export async function runHeadless1885S({ lineListPath = SAMPLE_LINE_LIST, transformModel = null, fittingWeights = null, projectData = [] } = {}) {
   if (used) throw new Error('runHeadless1885S runs once per process (app stores are singletons).');
   used = true;
   servePublicFolderToFetch(transformModel);
@@ -63,13 +85,13 @@ export async function runHeadless1885S({ lineListPath = SAMPLE_LINE_LIST, transf
   const originalWarn = console.warn;
   console.warn = (...args) => { warnings.push(args.map(String).join(' ')); };
   try {
-    return await run(lineListPath, warnings);
+    return await run(lineListPath, warnings, fittingWeights, projectData);
   } finally {
     console.warn = originalWarn;
   }
 }
 
-async function run(lineListPath, warnings) {
+async function run(lineListPath, warnings, fittingWeights, projectData) {
   const { EventBus } = await import('../../src/workspace/event-bus.js');
   const { WorkspaceState } = await import('../../src/workspace/workspace-state.js');
   const { DatasetController } = await import('../../src/workspace/dataset-controller.js');
@@ -115,6 +137,23 @@ async function run(lineListPath, warnings) {
     },
   });
   const { dataset, lineRows } = loaded;
+  if (fittingWeights) {
+    // The sample's 5 placeholder weights name 1885S fittings; another model has none of them.
+    loaded.sampleAssumptionWeights.forEach((row) => nonFeaEnrichmentStore.removeAccepted(`sample-assumption:COMPONENT_WEIGHT:${row.entityId}`));
+    for (const row of fittingWeights.weights) {
+      const recordId = `model-fitting-weight:COMPONENT_WEIGHT:${row.entityId}`;
+      nonFeaEnrichmentStore.stageProposal({
+        proposalId: recordId, rationale: `${fittingWeights.source}: ${row.basis}.`,
+        record: {
+          recordId, selectorKind: 'ENTITY', selectorKey: row.entityId, fieldId: 'COMPONENT_WEIGHT',
+          value: row.weightKg, unit: 'kg', authority: 'ACCEPTED_OVERRIDE', sourceId: fittingWeights.source,
+          revision: '2026-12-07', evidence: { source: fittingWeights.source, locator: row.entityId },
+        },
+      });
+    }
+    nonFeaEnrichmentStore.acceptAllProposals();
+  }
+  projectData.forEach(({ path, value, evidence }) => projectDataStore.update(path, value, evidence, true));
 
   // Check Topology (step 2), as the Load Calc controller evaluates it.
   const { evaluateCurrentTopologyCheck } = await import('../../src/workspace/topology-edit/topology-edit-check-runtime.js');
