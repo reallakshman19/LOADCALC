@@ -1,0 +1,802 @@
+[
+ {
+  "name": "/BM01-8\"-S9000101-31003-HC-01/B1",
+  "type": "BRANCH",
+  "bore": "200mm",
+  "_boreValue": 200,
+  "attributes": {
+   "HBOR": "200mm",
+   "TBOR": "150mm",
+   "HPOS": {
+    "x": 0,
+    "y": 0,
+    "z": 0
+   },
+   "TPOS": {
+    "x": 18000,
+    "y": 3000,
+    "z": 0
+   },
+   "NAME": "/BM01-8\"-S9000101-31003-HC-01/B1",
+   "OWNER": "/BM01-8\"-S9000101-31003-HC-01",
+   "OWNER_SITE": "/BM01-SITE"
+  },
+  "children": [
+   {
+    "name": "SUPPORT BM01-A100",
+    "type": "SUPPORT",
+    "attributes": {
+     "NAME": "/BM01-A100",
+     "TYPE": "ATTA",
+     "OWNER": "/BM01-8\"-S9000101-31003-HC-01/B1",
+     "POS": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "APOS": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "LPOS": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "ABORE": "200mm",
+     "LBORE": "200mm",
+     "SPRE": "/MDS/AN01.200",
+     "SUPPORT_TAG": "BM01-A100",
+     "SUPPORT_TYPE": "ANCHOR",
+     "SUPPORT_KIND": "ANCHOR",
+     "SUPPORT_MAPPER_KIND": "ANCHOR",
+     "CMPSUPTYPE": "ANCHOR",
+     "MDSSUPPTYPE": "AN01",
+     "RAW_TYPE": "ATTA",
+     "BM_NODE": "100",
+     "POSI": "E 0mm N 0mm U 0mm"
+    }
+   },
+   {
+    "name": "PIPE BM01-S01",
+    "type": "PIPE",
+    "attributes": {
+     "NAME": "BM01-S01",
+     "TYPE": "PIPE",
+     "OWNER": "/BM01-8\"-S9000101-31003-HC-01/B1",
+     "APOS": {
+      "x": 0,
+      "y": 0,
+      "z": 0
+     },
+     "LPOS": {
+      "x": 2500,
+      "y": 0,
+      "z": 0
+     },
+     "ABORE": "200mm",
+     "LBORE": "200mm",
+     "BM_SEGMENT": "BM01-S01"
+    }
+   },
+   {
+    "name": "SUPPORT BM01-G110",
+    "type": "SUPPORT",
+    "attributes": {
+     "NAME": "/BM01-G110",
+     "TYPE": "ATTA",
+     "OWNER": "/BM01-8\"-S9000101-31003-HC-01/B1",
+     "POS": {
+      "x": 2500,
+      "y": 0,
+      "z": 0
+     },
+     "APOS": {
+      "x": 2500,
+      "y": 0,
+      "z": 0
+     },
+     "LPOS": {
+      "x": 2500,
+      "y": 0,
+      "z": 0
+     },
+     "ABORE": "200mm",
+     "LBORE": "200mm",
+     "SPRE": "/MDS/GT01.200",
+     "SUPPORT_TAG": "BM01-G110",
+     "SUPPORT_TYPE": "GUIDE",
+     "SUPPORT_KIND": "GUIDE",
+     "SUPPORT_MAPPER_KIND": "GUIDE",
+     "CMPSUPTYPE": "PG-200",
+     "MDSSUPPTYPE": "GT01",
+     "RAW_TYPE": "ATTA",
+     "BM_NODE": "110",
+     "POSI": "E 2500mm N 0mm U 0mm"
+    }
+   },
+   {
+    "name": "PIPE BM01-S02",
+    "type": "PIPE",
+    "attributes": {
+     "NAME": "BM01-S02",
+     "TYPE": "PIPE",
+     "OWNER": "/BM01-8\"-S9000101-31003-HC-01/B1",
+     "APOS": {
+      "x": 2500,
+      "y": 0,
+      "z": 0
+     },
+     "LPOS": {
+      "x": 4000,
+      "y": 0,
+      "z": 0
+     },
+     "ABORE": "200mm",
+     "LBORE": "200mm",
+     "BM_SEGMENT": "BM01-S02"
+    }
+   },
+   {
+    "name": "FLAN BM01-S03",
+    "type": "FLAN",
+    "attributes": {
+     "NAME": "BM01-S03",
+     "TYPE": "FLAN",
+     "OWNER": "/BM01-8\"-S9000101-31003-HC-01/B1",
+     "POS": {
+      "x": 4050,
+      "y": 0,
+      "z": 0
+     },
+     "APOS": {
+      "x": 4000,
+      "y": 0,
+      "z": 0
+     },
+     "LPOS": {
+      "x": 4100,
+      "y": 0,
+      "z": 0
+     },
+     "ABORE": "200mm",
+     "LBORE": "200mm",
+     "SPRE": "/BM01/WNFL-200",
+     "BM_SEGMENT": "BM01-S03",
+     "POSI": "E 4050mm N 0mm U 0mm"
+    }
+   },
+   {
+    "name": "VALV BM01-S04",
+    "type": "VALV",
+    "attributes": {
+     "NAME": "BM01-S04",
+     "TYPE": "VALV",
+     "OWNER": "/BM01-8\"-S9000101-31003-HC-01/B1",
+     "POS": {
+      "x": 4300,
+      "y": 0,
+      "z": 0
+     },
+     "APOS": {
+      "x": 4100,
+      "y": 0,
+      "z": 0
+     },
+     "LPOS": {
+      "x": 4500,
+      "y": 0,
+      "z": 0
+     },
+     "ABORE": "200mm",
+     "LBORE": "200mm",
+     "SPRE": "/BM01/GAVF-200",
+     "BM_SEGMENT": "BM01-S04",
+     "POSI": "E 4300mm N 0mm U 0mm"
+    }
+   },
+   {
+    "name": "FLAN BM01-S05",
+    "type": "FLAN",
+    "attributes": {
+     "NAME": "BM01-S05",
+     "TYPE": "FLAN",
+     "OWNER": "/BM01-8\"-S9000101-31003-HC-01/B1",
+     "POS": {
+      "x": 4550,
+      "y": 0,
+      "z": 0
+     },
+     "APOS": {
+      "x": 4500,
+      "y": 0,
+      "z": 0
+     },
+     "LPOS": {
+      "x": 4600,
+      "y": 0,
+      "z": 0
+     },
+     "ABORE": "200mm",
+     "LBORE": "200mm",
+     "SPRE": "/BM01/WNFL-200",
+     "BM_SEGMENT": "BM01-S05",
+     "POSI": "E 4550mm N 0mm U 0mm"
+    }
+   },
+   {
+    "name": "PIPE BM01-S06",
+    "type": "PIPE",
+    "attributes": {
+     "NAME": "BM01-S06",
+     "TYPE": "PIPE",
+     "OWNER": "/BM01-8\"-S9000101-31003-HC-01/B1",
+     "APOS": {
+      "x": 4600,
+      "y": 0,
+      "z": 0
+     },
+     "LPOS": {
+      "x": 6100,
+      "y": 0,
+      "z": 0
+     },
+     "ABORE": "200mm",
+     "LBORE": "200mm",
+     "BM_SEGMENT": "BM01-S06"
+    }
+   },
+   {
+    "name": "SUPPORT BM01-R160",
+    "type": "SUPPORT",
+    "attributes": {
+     "NAME": "/BM01-R160",
+     "TYPE": "ATTA",
+     "OWNER": "/BM01-8\"-S9000101-31003-HC-01/B1",
+     "POS": {
+      "x": 6100,
+      "y": 0,
+      "z": 0
+     },
+     "APOS": {
+      "x": 6100,
+      "y": 0,
+      "z": 0
+     },
+     "LPOS": {
+      "x": 6100,
+      "y": 0,
+      "z": 0
+     },
+     "ABORE": "200mm",
+     "LBORE": "200mm",
+     "SPRE": "/MDS/BT01.200",
+     "SUPPORT_TAG": "BM01-R160",
+     "SUPPORT_TYPE": "REST",
+     "SUPPORT_KIND": "REST",
+     "SUPPORT_MAPPER_KIND": "REST",
+     "CMPSUPTYPE": "REST",
+     "MDSSUPPTYPE": "BT01",
+     "RAW_TYPE": "ATTA",
+     "BM_NODE": "160",
+     "POSI": "E 6100mm N 0mm U 0mm"
+    }
+   },
+   {
+    "name": "REDU BM01-S07",
+    "type": "REDU",
+    "attributes": {
+     "NAME": "BM01-S07",
+     "TYPE": "REDU",
+     "OWNER": "/BM01-8\"-S9000101-31003-HC-01/B1",
+     "POS": {
+      "x": 6250,
+      "y": 0,
+      "z": 0
+     },
+     "APOS": {
+      "x": 6100,
+      "y": 0,
+      "z": 0
+     },
+     "LPOS": {
+      "x": 6400,
+      "y": 0,
+      "z": 0
+     },
+     "ABORE": "200mm",
+     "LBORE": "150mm",
+     "SPRE": "/BM01/REDC-200",
+     "BM_SEGMENT": "BM01-S07",
+     "POSI": "E 6250mm N 0mm U 0mm"
+    }
+   },
+   {
+    "name": "PIPE BM01-S08",
+    "type": "PIPE",
+    "attributes": {
+     "NAME": "BM01-S08",
+     "TYPE": "PIPE",
+     "OWNER": "/BM01-8\"-S9000101-31003-HC-01/B1",
+     "APOS": {
+      "x": 6400,
+      "y": 0,
+      "z": 0
+     },
+     "LPOS": {
+      "x": 9000,
+      "y": 0,
+      "z": 0
+     },
+     "ABORE": "150mm",
+     "LBORE": "150mm",
+     "BM_SEGMENT": "BM01-S08"
+    }
+   },
+   {
+    "name": "TEE BM01-TEE-180",
+    "type": "TEE",
+    "attributes": {
+     "NAME": "BM01-TEE-180",
+     "TYPE": "TEE",
+     "OWNER": "/BM01-8\"-S9000101-31003-HC-01/B1",
+     "POS": {
+      "x": 9000,
+      "y": 0,
+      "z": 0
+     },
+     "APOS": {
+      "x": 9000,
+      "y": 0,
+      "z": 0
+     },
+     "LPOS": {
+      "x": 9000,
+      "y": 0,
+      "z": 0
+     },
+     "ABORE": "150mm",
+     "LBORE": "150mm",
+     "SPRE": "/BM01/TEE-150",
+     "BM_NODE": "180",
+     "POSI": "E 9000mm N 0mm U 0mm",
+     "CREF": "/BM01-4\"-S9000102-31003-HC-01/B1"
+    }
+   },
+   {
+    "name": "PIPE BM01-S09",
+    "type": "PIPE",
+    "attributes": {
+     "NAME": "BM01-S09",
+     "TYPE": "PIPE",
+     "OWNER": "/BM01-8\"-S9000101-31003-HC-01/B1",
+     "APOS": {
+      "x": 9000,
+      "y": 0,
+      "z": 0
+     },
+     "LPOS": {
+      "x": 12000,
+      "y": 0,
+      "z": 0
+     },
+     "ABORE": "150mm",
+     "LBORE": "150mm",
+     "BM_SEGMENT": "BM01-S09"
+    }
+   },
+   {
+    "name": "PIPE BM01-S10",
+    "type": "PIPE",
+    "attributes": {
+     "NAME": "BM01-S10",
+     "TYPE": "PIPE",
+     "OWNER": "/BM01-8\"-S9000101-31003-HC-01/B1",
+     "APOS": {
+      "x": 12000,
+      "y": 0,
+      "z": 0
+     },
+     "LPOS": {
+      "x": 12000,
+      "y": 3000,
+      "z": 0
+     },
+     "ABORE": "150mm",
+     "LBORE": "150mm",
+     "BM_SEGMENT": "BM01-S10"
+    }
+   },
+   {
+    "name": "PIPE BM01-S11",
+    "type": "PIPE",
+    "attributes": {
+     "NAME": "BM01-S11",
+     "TYPE": "PIPE",
+     "OWNER": "/BM01-8\"-S9000101-31003-HC-01/B1",
+     "APOS": {
+      "x": 12000,
+      "y": 3000,
+      "z": 0
+     },
+     "LPOS": {
+      "x": 15000,
+      "y": 3000,
+      "z": 0
+     },
+     "ABORE": "150mm",
+     "LBORE": "150mm",
+     "BM_SEGMENT": "BM01-S11"
+    }
+   },
+   {
+    "name": "SUPPORT BM01-G210",
+    "type": "SUPPORT",
+    "attributes": {
+     "NAME": "/BM01-G210",
+     "TYPE": "ATTA",
+     "OWNER": "/BM01-8\"-S9000101-31003-HC-01/B1",
+     "POS": {
+      "x": 15000,
+      "y": 3000,
+      "z": 0
+     },
+     "APOS": {
+      "x": 15000,
+      "y": 3000,
+      "z": 0
+     },
+     "LPOS": {
+      "x": 15000,
+      "y": 3000,
+      "z": 0
+     },
+     "ABORE": "150mm",
+     "LBORE": "150mm",
+     "SPRE": "/MDS/GT01.150",
+     "SUPPORT_TAG": "BM01-G210",
+     "SUPPORT_TYPE": "GUIDE",
+     "SUPPORT_KIND": "GUIDE",
+     "SUPPORT_MAPPER_KIND": "GUIDE",
+     "CMPSUPTYPE": "PG-150",
+     "MDSSUPPTYPE": "GT01",
+     "RAW_TYPE": "ATTA",
+     "BM_NODE": "210",
+     "POSI": "E 15000mm N 3000mm U 0mm"
+    }
+   },
+   {
+    "name": "PIPE BM01-S12",
+    "type": "PIPE",
+    "attributes": {
+     "NAME": "BM01-S12",
+     "TYPE": "PIPE",
+     "OWNER": "/BM01-8\"-S9000101-31003-HC-01/B1",
+     "APOS": {
+      "x": 15000,
+      "y": 3000,
+      "z": 0
+     },
+     "LPOS": {
+      "x": 18000,
+      "y": 3000,
+      "z": 0
+     },
+     "ABORE": "150mm",
+     "LBORE": "150mm",
+     "BM_SEGMENT": "BM01-S12"
+    }
+   },
+   {
+    "name": "SUPPORT BM01-A220",
+    "type": "SUPPORT",
+    "attributes": {
+     "NAME": "/BM01-A220",
+     "TYPE": "ATTA",
+     "OWNER": "/BM01-8\"-S9000101-31003-HC-01/B1",
+     "POS": {
+      "x": 18000,
+      "y": 3000,
+      "z": 0
+     },
+     "APOS": {
+      "x": 18000,
+      "y": 3000,
+      "z": 0
+     },
+     "LPOS": {
+      "x": 18000,
+      "y": 3000,
+      "z": 0
+     },
+     "ABORE": "150mm",
+     "LBORE": "150mm",
+     "SPRE": "/MDS/AN01.150",
+     "SUPPORT_TAG": "BM01-A220",
+     "SUPPORT_TYPE": "ANCHOR",
+     "SUPPORT_KIND": "ANCHOR",
+     "SUPPORT_MAPPER_KIND": "ANCHOR",
+     "CMPSUPTYPE": "ANCHOR",
+     "MDSSUPPTYPE": "AN01",
+     "RAW_TYPE": "ATTA",
+     "BM_NODE": "220",
+     "POSI": "E 18000mm N 3000mm U 0mm"
+    }
+   }
+  ]
+ },
+ {
+  "name": "/BM01-4\"-S9000102-31003-HC-01/B1",
+  "type": "BRANCH",
+  "bore": "100mm",
+  "_boreValue": 100,
+  "attributes": {
+   "HBOR": "100mm",
+   "TBOR": "100mm",
+   "HPOS": {
+    "x": 9000,
+    "y": 0,
+    "z": 0
+   },
+   "TPOS": {
+    "x": 12000,
+    "y": -4500,
+    "z": 0
+   },
+   "NAME": "/BM01-4\"-S9000102-31003-HC-01/B1",
+   "OWNER": "/BM01-4\"-S9000102-31003-HC-01",
+   "OWNER_SITE": "/BM01-SITE",
+   "HREF": "BM01-TEE-180"
+  },
+  "children": [
+   {
+    "name": "PIPE BM01-S13",
+    "type": "PIPE",
+    "attributes": {
+     "NAME": "BM01-S13",
+     "TYPE": "PIPE",
+     "OWNER": "/BM01-4\"-S9000102-31003-HC-01/B1",
+     "APOS": {
+      "x": 9000,
+      "y": 0,
+      "z": 0
+     },
+     "LPOS": {
+      "x": 9000,
+      "y": -1800,
+      "z": 0
+     },
+     "ABORE": "100mm",
+     "LBORE": "100mm",
+     "BM_SEGMENT": "BM01-S13"
+    }
+   },
+   {
+    "name": "SUPPORT BM01-G310",
+    "type": "SUPPORT",
+    "attributes": {
+     "NAME": "/BM01-G310",
+     "TYPE": "ATTA",
+     "OWNER": "/BM01-4\"-S9000102-31003-HC-01/B1",
+     "POS": {
+      "x": 9000,
+      "y": -1800,
+      "z": 0
+     },
+     "APOS": {
+      "x": 9000,
+      "y": -1800,
+      "z": 0
+     },
+     "LPOS": {
+      "x": 9000,
+      "y": -1800,
+      "z": 0
+     },
+     "ABORE": "100mm",
+     "LBORE": "100mm",
+     "SPRE": "/MDS/GT01.100",
+     "SUPPORT_TAG": "BM01-G310",
+     "SUPPORT_TYPE": "GUIDE",
+     "SUPPORT_KIND": "GUIDE",
+     "SUPPORT_MAPPER_KIND": "GUIDE",
+     "CMPSUPTYPE": "PG-100",
+     "MDSSUPPTYPE": "GT01",
+     "RAW_TYPE": "ATTA",
+     "BM_NODE": "310",
+     "POSI": "E 9000mm S 1800mm U 0mm"
+    }
+   },
+   {
+    "name": "FLAN BM01-S14",
+    "type": "FLAN",
+    "attributes": {
+     "NAME": "BM01-S14",
+     "TYPE": "FLAN",
+     "OWNER": "/BM01-4\"-S9000102-31003-HC-01/B1",
+     "POS": {
+      "x": 9000,
+      "y": -1850,
+      "z": 0
+     },
+     "APOS": {
+      "x": 9000,
+      "y": -1800,
+      "z": 0
+     },
+     "LPOS": {
+      "x": 9000,
+      "y": -1900,
+      "z": 0
+     },
+     "ABORE": "100mm",
+     "LBORE": "100mm",
+     "SPRE": "/BM01/WNFL-100",
+     "BM_SEGMENT": "BM01-S14",
+     "POSI": "E 9000mm S 1850mm U 0mm"
+    }
+   },
+   {
+    "name": "VALV BM01-S15",
+    "type": "VALV",
+    "attributes": {
+     "NAME": "BM01-S15",
+     "TYPE": "VALV",
+     "OWNER": "/BM01-4\"-S9000102-31003-HC-01/B1",
+     "POS": {
+      "x": 9000,
+      "y": -2050,
+      "z": 0
+     },
+     "APOS": {
+      "x": 9000,
+      "y": -1900,
+      "z": 0
+     },
+     "LPOS": {
+      "x": 9000,
+      "y": -2200,
+      "z": 0
+     },
+     "ABORE": "100mm",
+     "LBORE": "100mm",
+     "SPRE": "/BM01/GAVF-100",
+     "BM_SEGMENT": "BM01-S15",
+     "POSI": "E 9000mm S 2050mm U 0mm"
+    }
+   },
+   {
+    "name": "FLAN BM01-S16",
+    "type": "FLAN",
+    "attributes": {
+     "NAME": "BM01-S16",
+     "TYPE": "FLAN",
+     "OWNER": "/BM01-4\"-S9000102-31003-HC-01/B1",
+     "POS": {
+      "x": 9000,
+      "y": -2250,
+      "z": 0
+     },
+     "APOS": {
+      "x": 9000,
+      "y": -2200,
+      "z": 0
+     },
+     "LPOS": {
+      "x": 9000,
+      "y": -2300,
+      "z": 0
+     },
+     "ABORE": "100mm",
+     "LBORE": "100mm",
+     "SPRE": "/BM01/WNFL-100",
+     "BM_SEGMENT": "BM01-S16",
+     "POSI": "E 9000mm S 2250mm U 0mm"
+    }
+   },
+   {
+    "name": "PIPE BM01-S17",
+    "type": "PIPE",
+    "attributes": {
+     "NAME": "BM01-S17",
+     "TYPE": "PIPE",
+     "OWNER": "/BM01-4\"-S9000102-31003-HC-01/B1",
+     "APOS": {
+      "x": 9000,
+      "y": -2300,
+      "z": 0
+     },
+     "LPOS": {
+      "x": 9000,
+      "y": -3300,
+      "z": 0
+     },
+     "ABORE": "100mm",
+     "LBORE": "100mm",
+     "BM_SEGMENT": "BM01-S17"
+    }
+   },
+   {
+    "name": "PIPE BM01-S18",
+    "type": "PIPE",
+    "attributes": {
+     "NAME": "BM01-S18",
+     "TYPE": "PIPE",
+     "OWNER": "/BM01-4\"-S9000102-31003-HC-01/B1",
+     "APOS": {
+      "x": 9000,
+      "y": -3300,
+      "z": 0
+     },
+     "LPOS": {
+      "x": 9000,
+      "y": -4500,
+      "z": 0
+     },
+     "ABORE": "100mm",
+     "LBORE": "100mm",
+     "BM_SEGMENT": "BM01-S18"
+    }
+   },
+   {
+    "name": "PIPE BM01-S19",
+    "type": "PIPE",
+    "attributes": {
+     "NAME": "BM01-S19",
+     "TYPE": "PIPE",
+     "OWNER": "/BM01-4\"-S9000102-31003-HC-01/B1",
+     "APOS": {
+      "x": 9000,
+      "y": -4500,
+      "z": 0
+     },
+     "LPOS": {
+      "x": 12000,
+      "y": -4500,
+      "z": 0
+     },
+     "ABORE": "100mm",
+     "LBORE": "100mm",
+     "BM_SEGMENT": "BM01-S19"
+    }
+   },
+   {
+    "name": "SUPPORT BM01-A360",
+    "type": "SUPPORT",
+    "attributes": {
+     "NAME": "/BM01-A360",
+     "TYPE": "ATTA",
+     "OWNER": "/BM01-4\"-S9000102-31003-HC-01/B1",
+     "POS": {
+      "x": 12000,
+      "y": -4500,
+      "z": 0
+     },
+     "APOS": {
+      "x": 12000,
+      "y": -4500,
+      "z": 0
+     },
+     "LPOS": {
+      "x": 12000,
+      "y": -4500,
+      "z": 0
+     },
+     "ABORE": "100mm",
+     "LBORE": "100mm",
+     "SPRE": "/MDS/AN01.100",
+     "SUPPORT_TAG": "BM01-A360",
+     "SUPPORT_TYPE": "ANCHOR",
+     "SUPPORT_KIND": "ANCHOR",
+     "SUPPORT_MAPPER_KIND": "ANCHOR",
+     "CMPSUPTYPE": "ANCHOR",
+     "MDSSUPPTYPE": "AN01",
+     "RAW_TYPE": "ATTA",
+     "BM_NODE": "360",
+     "POSI": "E 12000mm S 4500mm U 0mm"
+    }
+   }
+  ]
+ }
+]
